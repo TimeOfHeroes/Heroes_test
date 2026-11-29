@@ -1695,7 +1695,7 @@ function showBarracksHeroInfo(hero, b) {
     document.getElementById('bhEdit').addEventListener('click', () => { modal.classList.remove('show'); openEditBarracksModal(b.id); });
 }
 
-function openEditBarracksModal(barracksId) {
+function openEditBarracksModal(barracksId) {function openEditBarracksModal(barracksId) {
     const b = barracksData.find(x => x.id === barracksId); if(!b) return;
     const hero = getBarracksHeroRecord(b); if(!hero) return;
     let modal = document.getElementById('editBarracksModal');
@@ -1726,47 +1726,7 @@ function openEditBarracksModal(barracksId) {
     document.getElementById('ebError').textContent = '';
 
     const talentsBtn = document.getElementById('ebTalents');
-    function updateTalentsBtn() {
-        const curStars = parseInt(document.getElementById('ebStars').value) || 1;
-        const curSkill = document.getElementById('ebSkill').value;
-        const canEdit = curStars === maxStars && curSkill === '8/8';
-        talentsBtn.disabled = !canEdit;
-        talentsBtn.style.opacity = canEdit ? '1' : '0.5';
-        talentsBtn.style.cursor = canEdit ? 'pointer' : 'not-allowed';
-        talentsBtn.title = canEdit ? 'Настроить таланты' : 'Таланты доступны только при максимуме звёзд и навыке 8/8';
-    }
-    document.getElementById('ebStars').onchange = updateTalentsBtn;
-    document.getElementById('ebSkill').onchange = updateTalentsBtn;
-    updateTalentsBtn();
 
-    talentsBtn.onclick = () => {
-        const curStars = parseInt(document.getElementById('ebStars').value) || 1;
-        const curSkill = document.getElementById('ebSkill').value;
-        if (curStars !== maxStars || curSkill !== '8/8') return;
-        b.star_level = curStars; b.skill_level = curSkill;
-        modal.classList.remove('show');
-        openTalentEditorForBarracks(b.id);
-    };
-
-    modal.classList.add('show');
-    document.getElementById('ebSave').onclick = async () => {
-        const quantity = parseInt(document.getElementById('ebQuantity').value) || 1;
-        const star_level = parseInt(document.getElementById('ebStars').value) || 1;
-        const skill_level = document.getElementById('ebSkill').value;
-        if (star_level > maxStars) { document.getElementById('ebError').textContent = 'Звёзд не может быть больше '+maxStars; return; }
-        const hasTalents = b.talent_selections && Object.keys(b.talent_selections).length > 0;
-        const isDowngrade = (star_level < maxStars) || (skill_level !== '8/8');
-        let talent_selections = b.talent_selections || {};
-        if (hasTalents && isDowngrade) {
-            if (!confirm('При понижении звёзд или навыка таланты будут сброшены. Продолжить?')) return;
-            talent_selections = {};
-        }
-        const { error } = await supabaseClient.from('user_heroes').update({ quantity, star_level, skill_level, talent_selections }).eq('id', b.id);
-        if (error) { document.getElementById('ebError').textContent = error.message; return; }
-        b.quantity = quantity; b.star_level = star_level; b.skill_level = skill_level; b.talent_selections = talent_selections;
-        modal.classList.remove('show'); renderBarracks(); refreshMainCounters();
-    };
-}
     // Кнопка «Таланты» — активна только при максимуме звёзд и навыке 8/8
     const talentsBtn = document.getElementById('ebTalents');
     function updateTalentsBtn() {
