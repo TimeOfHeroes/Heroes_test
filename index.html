@@ -1723,9 +1723,7 @@ function openEditBarracksModal(barracksId) {function openEditBarracksModal(barra
     const sel = document.getElementById('ebStars'); sel.innerHTML = '';
     for (let s=1; s<=maxStars; s++) { const o=document.createElement('option'); o.value=s; o.textContent=s+'/'+maxStars+'★'; if(s===b.star_level) o.selected=true; sel.appendChild(o); }
     document.getElementById('ebSkill').value = b.skill_level;
-    document.getElementById('ebError').textContent = '';
-
-    const talentsBtn = document.getElementById('ebTalents');
+       document.getElementById('ebError').textContent = '';
 
     // Кнопка «Таланты» — активна только при максимуме звёзд и навыке 8/8
     const talentsBtn = document.getElementById('ebTalents');
