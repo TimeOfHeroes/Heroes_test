@@ -1632,7 +1632,7 @@ function renderBarracks() {
         const id = card.dataset.id;
         card.querySelector('.bc-thumb').addEventListener('click', () => openBarracksHeroModal(id));
         card.querySelector('h4').addEventListener('click', () => openBarracksHeroModal(id));
-        card.querySelector('[data-action="edit"]').addEventListener('click', (e) => { e.stopPropagation(); (id); });
+        card.querySelector('[data-action="edit"]').addEventListener('click', (e) => { e.stopPropagation(); openEditBarracksModal(id); });
         card.querySelector('[data-action="delete"]').addEventListener('click', async (e) => {
             e.stopPropagation();
             if (!confirm('Удалить этого героя из казармы?')) return;
@@ -1695,7 +1695,7 @@ function showBarracksHeroInfo(hero, b) {
     document.getElementById('bhEdit').addEventListener('click', () => { modal.classList.remove('show'); openEditBarracksModal(b.id); });
 }
 
-function openEditBarracksModal(barracksId) {function openEditBarracksModal(barracksId) {
+function openEditBarracksModal(barracksId) {
     const b = barracksData.find(x => x.id === barracksId); if(!b) return;
     const hero = getBarracksHeroRecord(b); if(!hero) return;
     let modal = document.getElementById('editBarracksModal');
