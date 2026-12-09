@@ -533,6 +533,19 @@ header { position:sticky; top:0; z-index:100; background:var(--header-bg); color
 .slot-picker-item img { width:40px; height:40px; object-fit:contain; }
 .slot-picker-item .sp-name { font-size:13px; font-weight:600; }
 .slot-picker-item .sp-meta { font-size:11px; opacity:0.7; }
+.sp-filter-select {
+    padding: 6px 10px;
+    font-size: 12px;
+    border: 1px solid var(--checkbox-border);
+    border-radius: 6px;
+    background: var(--card-bg);
+    color: var(--text-color);
+    cursor: pointer;
+}
+@media (max-width: 480px) {
+    .sp-filter-select { font-size: 11px; padding: 4px 6px; }
+    .slot-picker-filters { gap: 4px !important; }
+}  
 @media (max-width: 768px) {
     .cabinet { padding: 12px; }
     .cabinet-header { flex-direction: column; align-items: stretch; }
@@ -738,11 +751,26 @@ header { position:sticky; top:0; z-index:100; background:var(--header-bg); color
 </div>
 
 <!-- Модалка выбора героя в слот -->
+<!-- Модалка выбора героя в слот -->
 <div id="slotPickerModal" class="auth-modal">
-    <div class="auth-dialog" style="max-width:520px;">
+    <div class="auth-dialog" style="max-width:600px;">
         <button id="slotPickerClose" class="auth-close">×</button>
         <h3 style="margin:0 0 12px;">Выбрать героя</h3>
-        <input type="search" id="slotPickerSearch" placeholder="Поиск по казарме" class="cabinet-search" style="margin-bottom:12px;">
+        <input type="search" id="slotPickerSearch" placeholder="Поиск по казарме" class="cabinet-search" style="margin-bottom:8px;">
+        
+        <!-- Быстрые фильтры -->
+        <div class="slot-picker-filters" style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:12px;">
+            <select id="spFilterElement" class="sp-filter-select">
+                <option value="">Все стихии</option>
+            </select>
+            <select id="spFilterClass" class="sp-filter-select">
+                <option value="">Все классы</option>
+            </select>
+            <select id="spFilterStars" class="sp-filter-select">
+                <option value="">Все звёзды</option>
+            </select>
+        </div>
+
         <div id="slotPickerList" class="slot-picker-list"></div>
         <div id="slotPickerEmpty" class="cabinet-empty" style="display:none;">В казарме нет подходящих героев</div>
     </div>
@@ -2227,8 +2255,34 @@ function openSlotPicker(teamIndex, slot, isDefense) {
     slotPickerTarget = { teamIndex, slot, isDefense };
     document.getElementById('slotPickerModal').classList.add('show');
     document.getElementById('slotPickerSearch').value = '';
+    
+    // Заполняем селекты уникальными значениями из казармы
+    const heroes = barracksData.map(b => allHeroesById[b.hero_id]).filter(Boolean);
+    
+    const fillSelect = (id, values, defaultText) => {
+        const sel = document.getElementById(id);
+        const uniqVals = [...new Set(values)].sort();
+        sel.innerHTML = `<option value="">${defaultText}</option>` + uniqVals.map(v => `<option value="${v}">${v}</option>`).join('');
+    };
+
+    fillSelect('spFilterElement', heroes.map(h => h[HERO_FIELDS.element]), 'Все стихии');
+    fillSelect('spFilterClass', heroes.map(h => h[HERO_FIELDS.clazz]), 'Все классы');
+    fillSelect('spFilterStars', heroes.map(h => h[HERO_FIELDS.stars]), 'Все звёзды');
+
+    // Сбрасываем фильтры
+    document.getElementById('spFilterElement').value = '';
+    document.getElementById('spFilterClass').value = '';
+    document.getElementById('spFilterStars').value = '';
+
+    // Вешаем обработчики (один раз)
+    if (!document.getElementById('slotPickerSearch').oninput) {
+        document.getElementById('slotPickerSearch').oninput = (e) => renderSlotPickerList(e.target.value);
+        document.getElementById('spFilterElement').onchange = () => renderSlotPickerList(document.getElementById('slotPickerSearch').value);
+        document.getElementById('spFilterClass').onchange = () => renderSlotPickerList(document.getElementById('slotPickerSearch').value);
+        document.getElementById('spFilterStars').onchange = () => renderSlotPickerList(document.getElementById('slotPickerSearch').value);
+    }
+
     renderSlotPickerList('');
-    document.getElementById('slotPickerSearch').oninput = (e) => renderSlotPickerList(e.target.value);
 }
 function renderSlotPickerList(query) {
     if (!slotPickerTarget) return;
@@ -2236,11 +2290,40 @@ function renderSlotPickerList(query) {
     let occ = new Set();
     if (!isDefense) occ = new Set(eventTeamsData.filter(t => !t.is_defense && t.user_hero_id).map(t => t.user_hero_id));
     const q = (query||'').trim().toLowerCase();
+    
+    // Получаем значения быстрых фильтров
+    const fElem = document.getElementById('spFilterElement').value;
+    const fClass = document.getElementById('spFilterClass').value;
+    const fStars = document.getElementById('spFilterStars').value;
+
     const list = document.getElementById('slotPickerList'), empty = document.getElementById('slotPickerEmpty');
-    const avail = barracksData.filter(b => { if (occ.has(b.id)) return false; if (!q) return true; const h=allHeroesById[b.hero_id]; return h && h[HERO_FIELDS.name].toLowerCase().includes(q); });
+    const avail = barracksData.filter(b => {
+        if (occ.has(b.id)) return false;
+        const h = allHeroesById[b.hero_id];
+        if (!h) return false;
+        
+        // Фильтр по поиску
+        if (q && !h[HERO_FIELDS.name].toLowerCase().includes(q)) return false;
+        // Фильтр по стихии
+        if (fElem && String(h[HERO_FIELDS.element]) !== fElem) return false;
+        // Фильтр по классу
+        if (fClass && String(h[HERO_FIELDS.clazz]) !== fClass) return false;
+        // Фильтр по звёздам (максимальной звёздности героя)
+        if (fStars && String(h[HERO_FIELDS.stars]) !== fStars) return false;
+        
+        return true;
+    });
+
     if (!avail.length) { list.innerHTML=''; empty.style.display='block'; return; }
     empty.style.display='none';
-    list.innerHTML = avail.map(b => { const h=allHeroesById[b.hero_id]; if(!h) return ''; const img=fileCellToUrl(h[HERO_FIELDS.image]); const src=img?getOptimizedImageUrl(img):''; return `<div class="slot-picker-item" data-user-hero-id="${b.id}">${src?`<img src="${src}" onerror="this.onerror=null;this.src='${img}'">`:''}<div><div class="sp-name">${h[HERO_FIELDS.name]}</div><div class="sp-meta">${b.skill_level} • ${h[HERO_FIELDS.clazz]}</div></div></div>`; }).join('');
+    list.innerHTML = avail.map(b => { 
+        const h=allHeroesById[b.hero_id]; if(!h) return ''; 
+        const img=fileCellToUrl(h[HERO_FIELDS.image]); const src=img?getOptimizedImageUrl(img):''; 
+        return `<div class="slot-picker-item" data-user-hero-id="${b.id}">
+            ${src?`<img src="${src}" onerror="this.onerror=null;this.src='${img}'">`:''}
+            <div><div class="sp-name">${h[HERO_FIELDS.name]}</div><div class="sp-meta">${b.star_level}/${h[HERO_FIELDS.stars]}★ • ${b.skill_level} • ${h[HERO_FIELDS.clazz]}</div></div>
+        </div>`; 
+    }).join('');
     list.querySelectorAll('.slot-picker-item').forEach(el => el.addEventListener('click', () => placeHeroInSlot(el.dataset.userHeroId)));
 }
 async function placeHeroInSlot(userHeroId) {
