@@ -696,24 +696,13 @@ header { position:sticky; top:0; z-index:100; background:var(--header-bg); color
                 <h3 id="eventViewTitle" style="margin:0;"></h3>
                 <button id="deleteEventBtn" class="btn btn-white">Удалить состав</button>
             </div>
-            <div class="event-subtabs">
-                <button class="event-subtab active" data-subtab="defense">Оборона</button>
-                <button class="event-subtab" data-subtab="teams">Команды</button>
+                       <div class="cabinet-toolbar">
+                <button id="addTeamBtn" class="btn primary">+ Добавить команду</button>
+                <button id="addDefenseBtn" class="btn">+ Добавить КО</button>
+                <span id="teamsCount" style="font-size:13px; opacity:0.7;"></span>
             </div>
-            <div id="eventDefense" class="event-subpanel active">
-                <div class="team-block" id="defenseTeamBlock">
-                    <h4>Команда обороны</h4>
-                    <div class="team-slots" id="defenseSlots"></div>
-                </div>
-            </div>
-            <div id="eventTeams" class="event-subpanel">
-                <div class="cabinet-toolbar">
-                    <button id="addTeamBtn" class="btn primary">+ Добавить команду</button>
-                    <span id="teamsCount" style="font-size:13px; opacity:0.7;"></span>
-                </div>
-                <div id="teamsList" class="teams-list"></div>
-                <div id="teamsEmpty" class="cabinet-empty" style="display:none;">Пока нет команд. Нажмите «Добавить команду».</div>
-            </div>
+            <div id="teamsList" class="teams-list"></div>
+            <div id="teamsEmpty" class="cabinet-empty" style="display:none;">Пока нет команд. Нажмите «Добавить команду».</div>
         </div>
     </div>
 </div>
@@ -2099,7 +2088,7 @@ async function openEvent(eventId) {
     document.getElementById('eventsEmpty').style.display = 'none';
     document.getElementById('eventView').style.display = 'block';
     document.getElementById('eventViewTitle').textContent = ev.name;
-    switchEventSubtab('defense');
+    draftTeams = [];
     await loadEventTeams();
     renderEventView();
 }
@@ -2110,11 +2099,6 @@ function closeEvent() {
     document.querySelector('#cabinetEvents > .cabinet-toolbar').style.display = '';
     loadEvents();
 }
-function switchEventSubtab(tab) {
-    document.querySelectorAll('.event-subtab').forEach(t => t.classList.toggle('active', t.dataset.subtab === tab));
-    document.getElementById('eventDefense').classList.toggle('active', tab === 'defense');
-    document.getElementById('eventTeams').classList.toggle('active', tab === 'teams');
-}
 async function loadEventTeams() {
     if (!currentEventId) return;
     const { data, error } = await supabaseClient.from('user_teams').select('*').eq('event_id', currentEventId);
@@ -2122,24 +2106,71 @@ async function loadEventTeams() {
     eventTeamsData = data || [];
 }
 function renderEventView() {
-    const ds = document.getElementById('defenseSlots'); ds.innerHTML = '';
-    for (let slot=1; slot<=5; slot++) { const cell = eventTeamsData.find(t => t.is_defense && t.slot===slot); ds.appendChild(makeSlotEl(cell, slot, true)); }
+    const defCells = eventTeamsData.filter(t => t.is_defense);
+    const hasDefense = defCells.length > 0 || draftTeams.includes('defense');
     const normal = {};
     eventTeamsData.filter(t => !t.is_defense).forEach(t => { if(!normal[t.team_index]) normal[t.team_index]=[]; normal[t.team_index].push(t); });
-    draftTeams.forEach(idx => { if(!normal[idx]) normal[idx]=[]; });
+    draftTeams.filter(i => i !== 'defense').forEach(idx => { if(!normal[idx]) normal[idx]=[]; });
     const indexes = Object.keys(normal).map(Number).sort((a,b)=>a-b);
+
     const list = document.getElementById('teamsList'), empty = document.getElementById('teamsEmpty');
-    document.getElementById('teamsCount').textContent = indexes.length+' / 20';
-    if (!indexes.length) { list.innerHTML=''; empty.style.display='block'; return; }
+    const total = indexes.length + (hasDefense ? 1 : 0);
+    document.getElementById('teamsCount').textContent = total + ' / 21';
+    document.getElementById('addDefenseBtn').style.display = hasDefense ? 'none' : '';
+
+    if (!indexes.length && !hasDefense) { list.innerHTML=''; empty.style.display='block'; return; }
     empty.style.display='none';
-    list.innerHTML = indexes.map(idx => {
+
+    let html = '';
+    if (hasDefense) {
+        const defTeamId = defCells.length ? defCells[0].id : null;
+        const defComment = defCells.length && defCells[0].comment ? escapeHtml(defCells[0].comment) : '';
+        html += `<div class="team-card" data-team-index="defense" style="border:2px solid #e03131; background:rgba(224,49,49,0.05);">
+            <div class="team-card-head">
+                <h4 style="color:#e03131;">Команда обороны (КО)</h4>
+                <button class="btn btn-white" data-action="delete-team" data-team-index="defense">Удалить КО</button>
+            </div>
+            <div class="team-comment-row" style="margin-bottom:8px;">
+                <input type="text" class="team-comment-input" data-team-index="defense" placeholder="Комментарий к КО" value="${defComment}" style="width:100%; padding:6px 10px; font-size:12px; border:1px solid var(--checkbox-border); border-radius:6px; background:var(--card-bg); color:var(--text-color);">
+            </div>
+            <div class="team-slots">${[1,2,3,4,5].map(slot => { const cell = defCells.find(s=>s.slot===slot); return renderSlotHtml(cell, 'defense', slot, true); }).join('')}</div>
+        </div>`;
+    }
+    indexes.forEach(idx => {
         const slots = normal[idx];
-        return `<div class="team-card" data-team-index="${idx}"><div class="team-card-head"><h4>Команда ${idx}</h4><button class="btn btn-white" data-action="delete-team" data-team-index="${idx}">Удалить</button></div><div class="team-slots">${[1,2,3,4,5].map(slot => { const cell = slots.find(s=>s.slot===slot); return renderSlotHtml(cell, idx, slot, false); }).join('')}</div></div>`;
-    }).join('');
+        const firstCell = slots[0];
+        const comment = firstCell && firstCell.comment ? escapeHtml(firstCell.comment) : '';
+        html += `<div class="team-card" data-team-index="${idx}">
+            <div class="team-card-head"><h4>Команда ${idx}</h4><button class="btn btn-white" data-action="delete-team" data-team-index="${idx}">Удалить</button></div>
+            <div class="team-comment-row" style="margin-bottom:8px;">
+                <input type="text" class="team-comment-input" data-team-index="${idx}" placeholder="Комментарий (добив, манорезы, финиш мастера и т.д.)" value="${comment}" style="width:100%; padding:6px 10px; font-size:12px; border:1px solid var(--checkbox-border); border-radius:6px; background:var(--card-bg); color:var(--text-color);">
+            </div>
+            <div class="team-slots">${[1,2,3,4,5].map(slot => { const cell = slots.find(s=>s.slot===slot); return renderSlotHtml(cell, idx, slot, false); }).join('')}</div>
+        </div>`;
+    });
+    list.innerHTML = html;
     attachTeamSlotEvents(list);
+    list.querySelectorAll('.team-comment-input').forEach(inp => {
+        inp.addEventListener('change', async () => {
+            const teamIndex = inp.dataset.teamIndex;
+            const val = inp.value.trim();
+            if (teamIndex === 'defense') {
+                const { error } = await supabaseClient.from('user_teams').update({ comment: val }).eq('event_id', currentEventId).eq('is_defense', true);
+                if (error) { alert(error.message); return; }
+            } else {
+                const { error } = await supabaseClient.from('user_teams').update({ comment: val }).eq('event_id', currentEventId).eq('team_index', parseInt(teamIndex)).eq('is_defense', false);
+                if (error) { alert(error.message); return; }
+            }
+            await loadEventTeams();
+        });
+    });
+}
+
+function escapeHtml(s) {
+    return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 }
 function renderSlotHtml(cell, teamIndex, slot, isDefense) {
-    if (!cell) {
+    if (!cell || !cell.user_hero_id) {
         return `<div class="slot" data-team-index="${teamIndex}" data-slot="${slot}" data-defense="${isDefense}">+</div>`;
     }
     const hr = barracksData.find(b => b.id === cell.user_hero_id);
@@ -2156,28 +2187,41 @@ function renderSlotHtml(cell, teamIndex, slot, isDefense) {
         <div class="slot-progress">${hr.star_level}/${parseInt(hero[HERO_FIELDS.stars])||5}★ · ${hr.skill_level}</div>
     </div>`;
 }
-function makeSlotEl(cell, slot, isDefense) {
-    const wrap = document.createElement('div'); wrap.innerHTML = renderSlotHtml(cell, 0, slot, isDefense);
-    const el = wrap.firstElementChild; attachSlotClick(el);
-    const rm = el.querySelector('[data-action="remove-slot"]');
-    if (rm) rm.addEventListener('click', async (e) => { e.stopPropagation(); const id=rm.dataset.teamId; const { error } = await supabaseClient.from('user_teams').delete().eq('id', id); if(error){alert(error.message);return;} await loadEventTeams(); renderEventView(); });
-    return el;
-}
 function attachTeamSlotEvents(container) {
     container.querySelectorAll('.slot').forEach(el => attachSlotClick(el));
-    container.querySelectorAll('[data-action="remove-slot"]').forEach(btn => btn.addEventListener('click', async (e) => { e.stopPropagation(); const { error } = await supabaseClient.from('user_teams').delete().eq('id', btn.dataset.teamId); if(error){alert(error.message);return;} await loadEventTeams(); renderEventView(); }));
+    container.querySelectorAll('[data-action="remove-slot"]').forEach(btn => btn.addEventListener('click', async (e) => {
+        e.stopPropagation();
+        const { error } = await supabaseClient.from('user_teams').delete().eq('id', btn.dataset.teamId);
+        if(error){alert(error.message);return;}
+        await loadEventTeams(); renderEventView();
+    }));
     container.querySelectorAll('[data-action="delete-team"]').forEach(btn => btn.addEventListener('click', async () => {
+        const ti = btn.dataset.teamIndex;
+        if (ti === 'defense') {
+            if (!confirm('Удалить команду обороны?')) return;
+            const { error } = await supabaseClient.from('user_teams').delete().eq('event_id', currentEventId).eq('is_defense', true);
+            if (error) { alert(error.message); return; }
+            draftTeams = draftTeams.filter(i => i !== 'defense');
+            await loadEventTeams(); renderEventView();
+            return;
+        }
         if (!confirm('Удалить команду?')) return;
-        const ti = parseInt(btn.dataset.teamIndex);
-        const { error } = await supabaseClient.from('user_teams').delete().eq('event_id', currentEventId).eq('team_index', ti).eq('is_defense', false);
+        const idx = parseInt(ti);
+        const { error } = await supabaseClient.from('user_teams').delete().eq('event_id', currentEventId).eq('team_index', idx).eq('is_defense', false);
         if (error) { alert(error.message); return; }
-        draftTeams = draftTeams.filter(i => i !== ti);
+        draftTeams = draftTeams.filter(i => i !== idx);
         await loadEventTeams(); renderEventView();
     }));
 }
 function attachSlotClick(el) {
     if (el.classList.contains('filled')) return;
-    el.addEventListener('click', () => { const ti=parseInt(el.dataset.teamIndex)||0; const s=parseInt(el.dataset.slot); const d=el.dataset.defense==='true'; openSlotPicker(ti, s, d); });
+    el.addEventListener('click', () => {
+        const rawTi = el.dataset.teamIndex;
+        const ti = rawTi === 'defense' ? 'defense' : (parseInt(rawTi)||0);
+        const s = parseInt(el.dataset.slot);
+        const d = el.dataset.defense === 'true';
+        openSlotPicker(ti, s, d);
+    });
 }
 function openSlotPicker(teamIndex, slot, isDefense) {
     slotPickerTarget = { teamIndex, slot, isDefense };
@@ -2190,7 +2234,7 @@ function renderSlotPickerList(query) {
     if (!slotPickerTarget) return;
     const { isDefense } = slotPickerTarget;
     let occ = new Set();
-    if (!isDefense) occ = new Set(eventTeamsData.filter(t => !t.is_defense).map(t => t.user_hero_id));
+    if (!isDefense) occ = new Set(eventTeamsData.filter(t => !t.is_defense && t.user_hero_id).map(t => t.user_hero_id));
     const q = (query||'').trim().toLowerCase();
     const list = document.getElementById('slotPickerList'), empty = document.getElementById('slotPickerEmpty');
     const avail = barracksData.filter(b => { if (occ.has(b.id)) return false; if (!q) return true; const h=allHeroesById[b.hero_id]; return h && h[HERO_FIELDS.name].toLowerCase().includes(q); });
@@ -2202,8 +2246,15 @@ function renderSlotPickerList(query) {
 async function placeHeroInSlot(userHeroId) {
     if (!slotPickerTarget || !currentEventId) return;
     const { teamIndex, slot, isDefense } = slotPickerTarget;
-    const { error } = await supabaseClient.from('user_teams').insert({ event_id: currentEventId, user_id: currentUser.id, team_index: isDefense ? 0 : teamIndex, slot, user_hero_id: userHeroId, is_defense: isDefense });
-    if (error) { alert(error.message); return; }
+    const ti = isDefense ? 0 : (teamIndex === 'defense' ? 0 : teamIndex);
+    const existing = eventTeamsData.find(t => t.slot === slot && t.is_defense === isDefense && (isDefense || t.team_index === ti));
+    if (existing) {
+        const { error } = await supabaseClient.from('user_teams').update({ user_hero_id: userHeroId }).eq('id', existing.id);
+        if (error) { alert(error.message); return; }
+    } else {
+        const { error } = await supabaseClient.from('user_teams').insert({ event_id: currentEventId, user_id: currentUser.id, team_index: ti, slot, user_hero_id: userHeroId, is_defense: isDefense });
+        if (error) { alert(error.message); return; }
+    }
     document.getElementById('slotPickerModal').classList.remove('show');
     slotPickerTarget = null;
     await loadEventTeams(); renderEventView();
@@ -2217,12 +2268,15 @@ function initEventView() {
         if (error) { alert(error.message); return; }
         eventsData = eventsData.filter(e => e.id !== currentEventId); closeEvent();
     });
-    document.querySelectorAll('.event-subtab').forEach(t => t.addEventListener('click', () => switchEventSubtab(t.dataset.subtab)));
     document.getElementById('addTeamBtn').addEventListener('click', () => {
         const indexes = eventTeamsData.filter(t => !t.is_defense).map(t => t.team_index);
         const maxIdx = indexes.length ? Math.max(...indexes) : 0;
         if (maxIdx >= 20) { alert('Максимум 20 команд'); return; }
         if (!draftTeams.includes(maxIdx+1)) draftTeams.push(maxIdx+1);
+        renderEventView();
+    });
+    document.getElementById('addDefenseBtn').addEventListener('click', () => {
+        if (!draftTeams.includes('defense')) draftTeams.push('defense');
         renderEventView();
     });
     document.getElementById('slotPickerClose').addEventListener('click', () => { document.getElementById('slotPickerModal').classList.remove('show'); slotPickerTarget = null; });
