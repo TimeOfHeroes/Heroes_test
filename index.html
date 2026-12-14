@@ -2113,7 +2113,7 @@ function initEventsModal() {
     const { data, error } = await supabaseClient.from('user_events')
         .insert({ user_id: currentUser.id, name, sort_order: eventsData.length })
         .select().single();
-    if (error) {
+       if (error) {
         if (error.code === '23505') {
             errEl.textContent = 'Состав с таким названием уже существует';
         } else {
@@ -2121,9 +2121,10 @@ function initEventsModal() {
         }
         return;
     }
-    eventsData.push(data); document.getElementById('eventModal').classList.remove('show'); renderEventsList();
-});entsData.push(data); document.getElementById('eventModal').classList.remove('show'); renderEventsList();
-});
+    eventsData.push(data);
+    document.getElementById('eventModal').classList.remove('show');
+    renderEventsList();
+    });
 }
 async function openEvent(eventId) {
     // Полный сброс состояния предыдущего состава ДО загрузки нового
