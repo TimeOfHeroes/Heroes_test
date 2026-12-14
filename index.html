@@ -1200,14 +1200,20 @@ function renderTalentTree(hero, selections, mode) {
     const talents = classTalents[cn]; const groups=[]; let cur=[];
     for (const t of talents) { if(cur.length===0 || cur[0].branchGroup===t.branchGroup) cur.push(t); else { groups.push([...cur]); cur=[t]; } }
     if (cur.length) groups.push(cur);
-    let html='', rc=1;
+        let html='', rc=1;
     const showActive = mode !== 'none';
     const isManual = mode === 'manual';
-    let maxSel = 0;
-    if (isManual) for (let i=0;i<groups.length;i++) { if (selections[groups[i][0].branchGroup]) maxSel=i+1; else break; }
+    // В ручном режиме группа gi доступна, если выбраны ВСЕ предыдущие группы.
+    // Первая группа (gi=0) доступна всегда — даже если selections пуст.
+    const prevAllSelected = (idx) => {
+        for (let i = 0; i < idx; i++) {
+            if (!selections[groups[i][0].branchGroup]) return false;
+        }
+        return true;
+    };
     for (let gi=0; gi<groups.length; gi++) {
         const g = groups[gi]; const gid = g[0].branchGroup; const side = selections[gid];
-        const canSel = isManual ? (gi <= maxSel) : true;
+        const canSel = isManual ? prevAllSelected(gi) : true;
         for (const t of g) {
             html += '<div class="talent-row">';
             const cell = (tid, isActive, isMand, sideAttr) => {
@@ -2095,28 +2101,45 @@ function initEventsModal() {
     document.getElementById('addEventBtn').addEventListener('click', () => { document.getElementById('eventModal').classList.add('show'); document.getElementById('eventNameInput').value=''; document.getElementById('eventModalError').textContent=''; });
     document.getElementById('eventModalClose').addEventListener('click', () => document.getElementById('eventModal').classList.remove('show'));
     document.getElementById('eventModal').addEventListener('click', (e) => { if (e.target.id === 'eventModal') e.target.classList.remove('show'); });
-    document.getElementById('eventCreateSubmit').addEventListener('click', async () => {
+       document.getElementById('eventCreateSubmit').addEventListener('click', async () => {
     const name = document.getElementById('eventNameInput').value.trim();
     const errEl = document.getElementById('eventModalError');
     if (!name) { errEl.textContent = 'Введите название'; return; }
+    // Быстрая проверка в памяти (UX), но источник истины — уникальный индекс в БД
     if (eventsData.some(e => e.name.toLowerCase() === name.toLowerCase())) {
         errEl.textContent = 'Состав с таким названием уже существует';
         return;
     }
-    const { data, error } = await supabaseClient.from('user_events').insert({ user_id: currentUser.id, name, sort_order: eventsData.length }).select().single();
-    if (error) { errEl.textContent = error.message; return; }
+    const { data, error } = await supabaseClient.from('user_events')
+        .insert({ user_id: currentUser.id, name, sort_order: eventsData.length })
+        .select().single();
+    if (error) {
+        if (error.code === '23505') {
+            errEl.textContent = 'Состав с таким названием уже существует';
+        } else {
+            errEl.textContent = error.message;
+        }
+        return;
+    }
     eventsData.push(data); document.getElementById('eventModal').classList.remove('show'); renderEventsList();
+});entsData.push(data); document.getElementById('eventModal').classList.remove('show'); renderEventsList();
 });
 }
 async function openEvent(eventId) {
+    // Полный сброс состояния предыдущего состава ДО загрузки нового
     currentEventId = eventId;
+    eventTeamsData = [];
+    draftTeams = [];
+    slotPickerTarget = null;
     const ev = eventsData.find(e => e.id === eventId); if(!ev) return;
     document.querySelector('#cabinetEvents > .cabinet-toolbar').style.display = 'none';
     document.getElementById('eventsList').style.display = 'none';
     document.getElementById('eventsEmpty').style.display = 'none';
     document.getElementById('eventView').style.display = 'block';
     document.getElementById('eventViewTitle').textContent = ev.name;
-    draftTeams = [];
+    // Очищаем DOM команд, чтобы не мелькали старые
+    document.getElementById('teamsList').innerHTML = '';
+    document.getElementById('teamsEmpty').style.display = 'none';
     await loadEventTeams();
     renderEventView();
 }
@@ -2332,10 +2355,44 @@ async function placeHeroInSlot(userHeroId) {
     const ti = isDefense ? 0 : (teamIndex === 'defense' ? 0 : teamIndex);
     const existing = eventTeamsData.find(t => t.slot === slot && t.is_defense === isDefense && (isDefense || t.team_index === ti));
     if (existing) {
-        const { error } = await supabaseClient.from('user_teams').update({ user_hero_id: userHeroId }).eq('id', existing.id);
+        // Перечитываем актуальную строку из БД, чтобы не перезаписать изменения из другой вкладки
+        const { data: fresh, error: freshErr } = await supabaseClient
+            .from('user_teams')
+            .select('id, user_hero_id, updated_at')
+            .eq('id', existing.id)
+            .single();
+        if (freshErr) { alert('Ошибка проверки актуальности: ' + freshErr.message); return; }
+        // Если в БД уже другой герой или строка изменилась — предупреждаем и перезагружаем
+        const localUpdated = existing.updated_at || null;
+        if (fresh.user_hero_id && fresh.user_hero_id !== existing.user_hero_id) {
+            const ok = confirm('Слот уже занят другим героем (изменено в другой вкладке). Перезагрузить данные?');
+            await loadEventTeams(); renderEventView();
+            if (ok) { /* пользователь сам повторит выбор */ }
+            document.getElementById('slotPickerModal').classList.remove('show');
+            slotPickerTarget = null;
+            return;
+        }
+        if (localUpdated && fresh.updated_at && fresh.updated_at !== localUpdated) {
+            const ok = confirm('Команда была изменена в другой вкладке. Перезагрузить данные?');
+            await loadEventTeams(); renderEventView();
+            document.getElementById('slotPickerModal').classList.remove('show');
+            slotPickerTarget = null;
+            return;
+        }
+        // Обновляем с возвратом updated_at
+        const { data: upd, error } = await supabaseClient
+            .from('user_teams')
+            .update({ user_hero_id: userHeroId })
+            .eq('id', existing.id)
+            .select('updated_at')
+            .single();
         if (error) { alert(error.message); return; }
+        existing.updated_at = upd.updated_at;
     } else {
-        const { error } = await supabaseClient.from('user_teams').insert({ event_id: currentEventId, user_id: currentUser.id, team_index: ti, slot, user_hero_id: userHeroId, is_defense: isDefense });
+        const { error } = await supabaseClient.from('user_teams').insert({
+            event_id: currentEventId, user_id: currentUser.id,
+            team_index: ti, slot, user_hero_id: userHeroId, is_defense: isDefense
+        });
         if (error) { alert(error.message); return; }
     }
     document.getElementById('slotPickerModal').classList.remove('show');
@@ -2351,11 +2408,17 @@ function initEventView() {
         if (error) { alert(error.message); return; }
         eventsData = eventsData.filter(e => e.id !== currentEventId); closeEvent();
     });
-    document.getElementById('addTeamBtn').addEventListener('click', () => {
-        const indexes = eventTeamsData.filter(t => !t.is_defense).map(t => t.team_index);
-        const maxIdx = indexes.length ? Math.max(...indexes) : 0;
-        if (maxIdx >= 20) { alert('Максимум 20 команд'); return; }
-        if (!draftTeams.includes(maxIdx+1)) draftTeams.push(maxIdx+1);
+       document.getElementById('addTeamBtn').addEventListener('click', () => {
+        // Считаем количество обычных команд (уникальные team_index из БД + черновики),
+        // а не максимальный номер. Иначе команда №20 блокирует создание после удаления остальных.
+        const used = new Set();
+        eventTeamsData.filter(t => !t.is_defense).forEach(t => used.add(t.team_index));
+        draftTeams.filter(i => i !== 'defense').forEach(i => used.add(i));
+        if (used.size >= 20) { alert('Максимум 20 команд'); return; }
+        // Берём первый свободный номер от 1 до 20
+        let nextIdx = 1;
+        while (used.has(nextIdx)) nextIdx++;
+        draftTeams.push(nextIdx);
         renderEventView();
     });
     document.getElementById('addDefenseBtn').addEventListener('click', () => {
@@ -2444,7 +2507,15 @@ function attachEvents(){
     document.getElementById('infoModal').addEventListener('click', e=>{ if(e.target===document.getElementById('infoModal')){ document.getElementById('infoModal').classList.remove('show'); document.body.style.overflow=''; } });
     const de = document.getElementById('updateDate'); if(de) de.textContent = dbUpdateDate || new Date().toLocaleDateString('ru-RU', {year:'numeric', month:'long', day:'numeric'});
     document.getElementById('sortSelect').value = 'Герой';
-    initTooltip(); initDragAndDrop(); initThemeWatch(); initTagTooltipsMobile();
+        initTooltip(); initDragAndDrop(); initThemeWatch(); initTagTooltipsMobile();
+    // При возврате на вкладку перечитываем команды текущего состава,
+    // чтобы увидеть изменения, сделанные в другой вкладке
+    document.addEventListener('visibilitychange', () => {
+        if (!document.hidden && currentEventId && supabaseClient && currentUser) {
+            loadEventTeams().then(() => { if (document.getElementById('eventView').style.display !== 'none') renderEventView(); });
+        }
+    });
+}
 }
 
 // ===== PROMISE.ALL (новая версия с инициализацией Supabase и ЛК) =====
