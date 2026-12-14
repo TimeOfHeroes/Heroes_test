@@ -1252,10 +1252,15 @@ function renderTalentTree(hero, selections, mode) {
                 document.querySelectorAll('#talentTable .talent-cell[data-group="'+gid+'"]').forEach(c => { if (!c.classList.contains('mandatory')) { const id=c.dataset.talentId; if(id){ const u=getTalentImage(parseInt(id), false); const im=c.querySelector('img'); if(im&&u) im.src=u; } c.classList.remove('active'); } });
                 const u = getTalentImage(tid, true); const im = cell.querySelector('img'); if(im&&u) im.src=u; cell.classList.add('active');
                 document.querySelectorAll('#talentTable .talent-cell[data-group="'+gid+'"][data-side="'+side+'"]').forEach(c => { if (!c.classList.contains('mandatory')) { const id=c.dataset.talentId; if(id){ const uu=getTalentImage(parseInt(id), true); const ci=c.querySelector('img'); if(ci&&uu) ci.src=uu; } c.classList.add('active'); } });
-                currentHeroTalents[gid] = side;
-                const heroData = viewHeroes[currentIdx];
-                if (heroData) { const calc = calculateStatsWithSelections(heroData, currentHeroTalents, currentMode); renderStatsRow(heroData, calc); }
-                renderTalentTree(heroData, currentHeroTalents, currentMode);
+                              currentHeroTalents[gid] = side;
+                // Берём героя из параметра renderTalentTree, а не из глобального currentIdx:
+                // в модалке казармы currentIdx может быть -1 после восстановления.
+                const heroData = hero || viewHeroes[currentIdx];
+                if (heroData) {
+                    const calc = calculateStatsWithSelections(heroData, currentHeroTalents, currentMode);
+                    renderStatsRow(heroData, calc);
+                    renderTalentTree(heroData, currentHeroTalents, currentMode);
+                }
             });
         });
     }
