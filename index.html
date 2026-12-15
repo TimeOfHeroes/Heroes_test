@@ -1196,13 +1196,26 @@ function getOptimalSelections(hero, mode) {
 }
 function renderTalentTree(hero, selections, mode) {
     const cn = hero[HERO_FIELDS.clazz];
-    if (!classTalents[cn]) { document.getElementById('talentTable').innerHTML = '<p>Нет данных о талантах для этого класса</p>'; return; }
-    const talents = classTalents[cn]; const groups=[]; let cur=[];
-    for (const t of talents) { if(cur.length===0 || cur[0].branchGroup===t.branchGroup) cur.push(t); else { groups.push([...cur]); cur=[t]; } }
+    const tableEl = document.getElementById('talentTable');
+    if (!tableEl) return;
+    if (!classTalents[cn]) {
+        tableEl.innerHTML = '<p>Нет данных о талантах для этого класса</p>';
+        return;
+    }
+
+    // Группируем строки по branchGroup
+    const talents = classTalents[cn];
+    const groups = [];
+    let cur = [];
+    for (const t of talents) {
+        if (cur.length === 0 || cur[0].branchGroup === t.branchGroup) cur.push(t);
+        else { groups.push([...cur]); cur = [t]; }
+    }
     if (cur.length) groups.push(cur);
-        let html='', rc=1;
+
     const showActive = mode !== 'none';
     const isManual = mode === 'manual';
+
     // В ручном режиме группа gi доступна, если выбраны ВСЕ предыдущие группы.
     // Первая группа (gi=0) доступна всегда — даже если selections пуст.
     const prevAllSelected = (idx) => {
@@ -1211,9 +1224,14 @@ function renderTalentTree(hero, selections, mode) {
         }
         return true;
     };
-    for (let gi=0; gi<groups.length; gi++) {
-        const g = groups[gi]; const gid = g[0].branchGroup; const side = selections[gid];
+
+    let html = '', rc = 1;
+    for (let gi = 0; gi < groups.length; gi++) {
+        const g = groups[gi];
+        const gid = g[0].branchGroup;
+        const side = selections[gid];
         const canSel = isManual ? prevAllSelected(gi) : true;
+
         for (const t of g) {
             html += '<div class="talent-row">';
             const cell = (tid, isActive, isMand, sideAttr) => {
@@ -1223,53 +1241,81 @@ function renderTalentTree(hero, selections, mode) {
                 const actCls = isActive ? 'active' : '';
                 const mandCls = isMand ? 'mandatory' : '';
                 const dis = (isManual && !canSel && !isMand) ? ' data-disabled="true"' : '';
-                let h = '<div class="talent-cell '+actCls+' '+selCls+' '+mandCls+'" data-group="'+gid+'" data-side="'+sideAttr+'" data-talent-id="'+tid+'" data-row="'+rc+'" data-group-idx="'+gi+'"'+dis+'>';
-                if (img) h += '<img src="'+img+'" alt="Талант" loading="lazy" onerror="this.style.display=\'none\'">';
-                else h += '<div style="font-size:10px; text-align:center;">'+tid+'</div>';
+                let h = '<div class="talent-cell ' + actCls + ' ' + selCls + ' ' + mandCls + '" data-group="' + gid + '" data-side="' + sideAttr + '" data-talent-id="' + tid + '" data-row="' + rc + '" data-group-idx="' + gi + '"' + dis + '>';
+                if (img) h += '<img src="' + img + '" alt="Талант" loading="lazy" onerror="this.style.display=\'none\'">';
+                else h += '<div style="font-size:10px; text-align:center;">' + tid + '</div>';
                 return h + '</div>';
             };
-            html += cell(t.leftTalentId, showActive && side==='left', false, 'left');
+            html += cell(t.leftTalentId, showActive && side === 'left', false, 'left');
             html += cell(t.centerTalentId, true, true, '');
-            html += cell(t.rightTalentId, showActive && side==='right', false, 'right');
+            html += cell(t.rightTalentId, showActive && side === 'right', false, 'right');
             html += '</div>';
             rc++;
         }
     }
-    document.getElementById('talentTable').innerHTML = html;
-    document.querySelectorAll('#talentTable .talent-cell').forEach(cell => {
+    tableEl.innerHTML = html;
+
+    // Тултипы для всех ячеек с талантами
+    tableEl.querySelectorAll('.talent-cell').forEach(cell => {
         const tid = parseInt(cell.dataset.talentId);
-        if (tid) { cell.addEventListener('mouseenter', () => { const r=cell.getBoundingClientRect(); showTalentTooltip(tid, r.right, r.top); }); cell.addEventListener('mouseleave', hideTalentTooltip); }
+        if (tid) {
+            cell.addEventListener('mouseenter', () => {
+                const r = cell.getBoundingClientRect();
+                showTalentTooltip(tid, r.right, r.top);
+            });
+            cell.addEventListener('mouseleave', hideTalentTooltip);
+        }
     });
+
+    // Клики — только в ручном режиме и только на доступные ячейки
     if (isManual) {
-        document.querySelectorAll('#talentTable .talent-cell.selectable').forEach(cell => {
-            if (cell.dataset.disabled === 'true') { cell.style.opacity='0.5'; cell.style.cursor='not-allowed'; return; }
+        tableEl.querySelectorAll('.talent-cell.selectable').forEach(cell => {
+            if (cell.dataset.disabled === 'true') return;
             cell.addEventListener('click', (e) => {
                 e.stopPropagation();
-                const gid = cell.dataset.group, side = cell.dataset.side, tid = parseInt(cell.dataset.talentId), gi = parseInt(cell.dataset.groupIdx);
+                const gid = cell.dataset.group;
+                const side = cell.dataset.side;
+                const gi = parseInt(cell.dataset.groupIdx);
                 if (!gid || !side) return;
-                let ok = true; for (let i=0;i<gi;i++) { if (!currentHeroTalents[groups[i][0].branchGroup]) { ok=false; break; } }
-                if (!ok) { const m=document.createElement('div'); m.textContent='⚠️ Сначала выберите таланты в предыдущих строках!'; m.style.cssText='position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--tooltip-bg);color:var(--tooltip-text);padding:8px 16px;border-radius:8px;z-index:10001;font-size:13px;border:1px solid var(--border-color);'; document.body.appendChild(m); setTimeout(()=>m.remove(),2000); return; }
-                document.querySelectorAll('#talentTable .talent-cell[data-group="'+gid+'"]').forEach(c => { if (!c.classList.contains('mandatory')) { const id=c.dataset.talentId; if(id){ const u=getTalentImage(parseInt(id), false); const im=c.querySelector('img'); if(im&&u) im.src=u; } c.classList.remove('active'); } });
-                const u = getTalentImage(tid, true); const im = cell.querySelector('img'); if(im&&u) im.src=u; cell.classList.add('active');
-                document.querySelectorAll('#talentTable .talent-cell[data-group="'+gid+'"][data-side="'+side+'"]').forEach(c => { if (!c.classList.contains('mandatory')) { const id=c.dataset.talentId; if(id){ const uu=getTalentImage(parseInt(id), true); const ci=c.querySelector('img'); if(ci&&uu) ci.src=uu; } c.classList.add('active'); } });
-                                                           // Обновляем selections из параметра (в основной модалке это currentHeroTalents,
-                // в модалке казармы — btSelections). Глобальный currentHeroTalents может быть
-                // уже восстановлен в старый объект после рендера.
-                selections[gid] = side;
-                if (selections !== currentHeroTalents) {
-                    // Синхронизируем глобальный, если это основная модалка
-                    currentHeroTalents[gid] = side;
+
+                // Проверка: все предыдущие группы должны быть выбраны
+                let ok = true;
+                for (let i = 0; i < gi; i++) {
+                    if (!selections[groups[i][0].branchGroup]) { ok = false; break; }
                 }
-                // Используем hero и mode из параметров renderTalentTree,
-                // а не глобальные currentIdx/currentMode: в модалке казармы
-                // они восстанавливаются в -1/'none' после рендера.
+                if (!ok) {
+                    const m = document.createElement('div');
+                    m.textContent = '⚠️ Сначала выберите таланты в предыдущих строках!';
+                    m.style.cssText = 'position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--tooltip-bg);color:var(--tooltip-text);padding:8px 16px;border-radius:8px;z-index:10001;font-size:13px;border:1px solid var(--border-color);';
+                    document.body.appendChild(m);
+                    setTimeout(() => m.remove(), 2000);
+                    return;
+                }
+
+                // Пишем выбор в selections (в основной модалке это currentHeroTalents,
+                // в модалке казармы — btSelections). Глобальный currentHeroTalents
+                // может быть уже восстановлен в старый объект после рендера.
+                selections[gid] = side;
+
                 const heroData = hero || viewHeroes[currentIdx];
                 const activeMode = mode || currentMode;
-                if (heroData) {
-                    const calc = calculateStatsWithSelections(heroData, currentHeroTalents, activeMode);
-                    renderStatsRow(heroData, calc);
-                    renderTalentTree(heroData, currentHeroTalents, activeMode);
+                if (!heroData) return;
+
+                // Пересчёт статов
+                const calc = calculateStatsWithSelections(heroData, selections, activeMode);
+
+                // Обновляем статистику: основная модалка или модалка казармы
+                renderStatsRow(heroData, calc);
+                const btStats = document.getElementById('btStats');
+                if (btStats) {
+                    btStats.innerHTML =
+                        '<span><span class="icon-sword"></span> ' + calc.attack + '</span>' +
+                        '<span><span class="icon-shield"></span> ' + calc.defense + '</span>' +
+                        '<span><span class="icon-health"></span> ' + calc.hp + '</span>';
                 }
+
+                // Перерисовываем дерево с актуальными selections/mode
+                renderTalentTree(heroData, selections, activeMode);
             });
         });
     }
@@ -1973,7 +2019,7 @@ function openTalentEditorForBarracks(barracksId) {
         // После renderTalentTree клики пишут в currentHeroTalents, но мы вернули старую ссылку.
         // Поэтому нужно перенавесить клики на btSelections.
         // Проще: переопределим обработчики в btTable
-        attachBtTreeClicks(hero);
+        // attachBtTreeClicks(hero); // удалено: renderTalentTree уже вешает корректные обработчики
     }
 
     function attachBtTreeClicks(hero) {
