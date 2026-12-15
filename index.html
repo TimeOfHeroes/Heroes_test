@@ -1194,7 +1194,7 @@ function getOptimalSelections(hero, mode) {
     }
     return sel;
 }
-function renderTalentTree(hero, selections, mode) {
+function renderTalentTree(hero, selections, mode, tableElOverride) {
     console.log('renderTalentTree CALLED: hero=', !!hero, 'cn=', hero?.[HERO_FIELDS.clazz], 'mode=', mode, 'selections=', JSON.stringify(selections));
 
     const cn = hero[HERO_FIELDS.clazz];
