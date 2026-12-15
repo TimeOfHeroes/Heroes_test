@@ -1198,7 +1198,7 @@ function renderTalentTree(hero, selections, mode) {
     console.log('renderTalentTree CALLED: hero=', !!hero, 'cn=', hero?.[HERO_FIELDS.clazz], 'mode=', mode, 'selections=', JSON.stringify(selections));
 
     const cn = hero[HERO_FIELDS.clazz];
-    const tableEl = document.getElementById('talentTable');
+   const tableEl = tableElOverride || document.getElementById('talentTable');
     if (!tableEl) { console.log('RENDER ABORT: tableEl is null'); return; }
     if (!classTalents[cn]) {
         console.log('RENDER ABORT: no classTalents for', cn);
@@ -1326,7 +1326,7 @@ console.log('gi=' + gi + ' gid=' + gid + ' canSel=' + canSel + ' isManual=' + is
                 }
 
                 // Перерисовываем дерево с актуальными selections/mode
-                renderTalentTree(heroData, selections, activeMode);
+             renderTalentTree(heroData, selections, activeMode, tableEl);
             });
         });
     }
@@ -2022,7 +2022,7 @@ function openTalentEditorForBarracks(barracksId) {
     if (!viewHeroes.includes(hero)) { viewHeroes.push(hero); }
     currentIdx = viewHeroes.indexOf(hero);
     console.log('renderBtTree: btMode =', btMode, 'typeof =', typeof btMode, 'btSelections =', JSON.stringify(btSelections));
-    renderTalentTree(hero, btSelections, btMode);
+    renderTalentTree(hero, btSelections, btMode, btTable);
     // Возвращаем
     btTable.id = 'btTalentTable';
     mainTable.id = 'talentTable';
