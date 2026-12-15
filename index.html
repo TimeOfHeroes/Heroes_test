@@ -1606,6 +1606,10 @@ async function checkUser() {
         const { data: { user } } = await supabaseClient.auth.getUser();
         currentUser = user;
         updateAuthButton();
+        if (currentUser) {
+            // Загружаем казарму сразу, чтобы счётчики ×N на карточках галереи были видны
+            await loadBarracksForCounters();
+        }
         if (viewHeroes.length) renderCards(viewHeroes);
     } catch (e) { console.error('Ошибка проверки пользователя:', e); }
 }
@@ -1691,7 +1695,17 @@ function initAuthForms() {
     const rf = document.getElementById('registerForm'); if (rf) rf.addEventListener('submit', handleRegister);
     const ac = document.getElementById('authClose'); if (ac) ac.addEventListener('click', closeAuthModal);
     const fp = document.getElementById('forgotPasswordBtn'); if (fp) fp.addEventListener('click', () => { alert('Восстановление пароля будет доступно после подключения SMTP. Пока обратитесь к администратору.'); });
-    if (supabaseClient) supabaseClient.auth.onAuthStateChange((event, session) => { currentUser = session ? session.user : null; updateAuthButton(); if (viewHeroes.length) renderCards(viewHeroes); if (event === 'SIGNED_OUT') console.log('👋 Пользователь вышел'); });
+       if (supabaseClient) supabaseClient.auth.onAuthStateChange(async (event, session) => {
+        currentUser = session ? session.user : null;
+        updateAuthButton();
+        if (currentUser) {
+            await loadBarracksForCounters();
+        } else {
+            barracksData = [];
+        }
+        if (viewHeroes.length) renderCards(viewHeroes);
+        if (event === 'SIGNED_OUT') console.log('👋 Пользователь вышел');
+    });
 }
   // ===== ЛК: КАЗАРМА =====
 let barracksData = [];
@@ -1746,6 +1760,17 @@ async function loadBarracks() {
     renderBarracks();
     refreshMainCounters();
 }
+ async function loadBarracksForCounters() {
+    if (!supabaseClient || !currentUser) return;
+    const { data, error } = await supabaseClient.from('user_heroes').select('*').order('created_at', { ascending: true });
+    if (error) { console.error('Ошибка загрузки казармы для счётчиков:', error); return; }
+    barracksData = data || [];
+    // Заполняем allHeroesById (если ещё не заполнен)
+    if (!Object.keys(allHeroesById).length) {
+        allHeroes.forEach(h => { allHeroesById[h[HERO_FIELDS.id]] = h; });
+    }
+    refreshMainCounters();
+} 
 function getBarracksHeroRecord(b) { return allHeroesById[b.hero_id]; }
 function renderBarracks() {
     const list = document.getElementById('barracksList'), empty = document.getElementById('barracksEmpty'), countEl = document.getElementById('barracksCount');
