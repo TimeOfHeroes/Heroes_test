@@ -1228,6 +1228,7 @@ function renderTalentTree(hero, selections, mode) {
     // Первая группа (gi=0) доступна всегда — даже если selections пуст.
     const prevAllSelected = (idx) => {
         for (let i = 0; i < idx; i++) {
+          console.log('prevAllSelected(' + idx + '): i=' + i + ' group=' + groups[i][0].branchGroup + ' val=' + selections[groups[i][0].branchGroup]);
             if (!selections[groups[i][0].branchGroup]) return false;
         }
         return true;
@@ -1239,7 +1240,7 @@ function renderTalentTree(hero, selections, mode) {
         const gid = g[0].branchGroup;
         const side = selections[gid];
         const canSel = isManual ? prevAllSelected(gi) : true;
-
+console.log('gi=' + gi + ' gid=' + gid + ' canSel=' + canSel + ' isManual=' + isManual);
         for (const t of g) {
             html += '<div class="talent-row">';
             const cell = (tid, isActive, isMand, sideAttr) => {
