@@ -1533,23 +1533,29 @@ function fillModal(hero) {
     if (li) { const el=document.getElementById('leftBtnIcon'); if(el){ el.src=li; el.style.cssText=ns; } }
     if (ri) { const el=document.getElementById('rightBtnIcon'); if(el){ el.src=ri; el.style.cssText=ns; } }
     if (ci) { const el=document.getElementById('closeBtnIcon'); if(el){ el.src=ci; el.style.cssText=ns; } }
-        renderMetaRow(hero);
-    const calc = calculateStatsWithSelections(hero, {}, 'none');
+           renderMetaRow(hero);
+    const calc = calculateStatsWithSelections(hero, currentHeroTalents || {}, currentMode || 'none');
     renderStatsRow(hero, calc);
-    renderInfoRow(hero);
-    // Кнопка «Изменить прокачку» — только если модалка открыта из казармы
+        renderInfoRow(hero);
+    // Блок талантов в модалке: в галерее — селект + «Дерево талантов» (как раньше),
+    // в казарме — только кнопка «Изменить прокачку» (без селекта и дерева).
     const statsRow = document.getElementById('heroStatsRow');
     if (statsRow) {
         const oldBtn = document.getElementById('modalEditBarracksBtn');
-        if (oldBtn) oldBtn.remove(); // убираем старую кнопку (если была)
+        if (oldBtn) oldBtn.remove();
+        const oldSelect = document.getElementById('talentModeSelect');
+        const oldTreeBtn = document.getElementById('openTreeBtn');
         if (modalOpenedFromBarracks) {
+            // В казарме: убираем селект и кнопку «Дерево талантов»
+            if (oldSelect) oldSelect.closest('.select-wrapper')?.remove();
+            if (oldTreeBtn) oldTreeBtn.remove();
             const barracksRecord = barracksData.find(x => String(x.hero_id) === String(hero[HERO_FIELDS.id]));
             if (barracksRecord) {
                 const btn = document.createElement('button');
                 btn.id = 'modalEditBarracksBtn';
                 btn.className = 'btn';
                 btn.textContent = 'Изменить прокачку';
-                btn.style.marginLeft = '8px';
+                btn.style.cssText = 'border:1px solid #227BBC; color:#227BBC; background:var(--card-bg); height:28px; padding:3px 10px; font-size:12px; border-radius:6px; cursor:pointer;';
                 btn.addEventListener('click', () => {
                     closeModal();
                     openEditBarracksModal(barracksRecord.id);
@@ -1557,6 +1563,7 @@ function fillModal(hero) {
                 statsRow.appendChild(btn);
             }
         }
+        // В галерее — селект и «Дерево талантов» остаются как есть (их добавляет renderStatsRow)
     }
     const tc = document.getElementById('modalTags');
     if (hero._tags && hero._tags.length) {
@@ -1824,7 +1831,9 @@ function openBarracksHeroModal(barracksId) {
     viewHeroes = uniqueHeroes;
     currentIdx = viewHeroes.findIndex(h => String(h[HERO_FIELDS.id]) === String(hero[HERO_FIELDS.id]));
     if (currentIdx < 0) { viewHeroes = [hero]; currentIdx = 0; }
-        currentMode = 'none'; currentHeroTalents = {};
+            // Берём таланты из записи казармы
+    currentHeroTalents = b.talent_selections || {};
+    currentMode = Object.keys(currentHeroTalents).length ? 'manual' : 'none';
     modalOpenedFromBarracks = true; // модалка из казармы
     fillModal(hero);
     document.getElementById('modal').classList.add('show');
