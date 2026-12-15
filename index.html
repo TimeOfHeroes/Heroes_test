@@ -2146,6 +2146,7 @@ let currentEventId = null;
 let eventTeamsData = [];
 let slotPickerTarget = null;
 let draftTeams = [];
+let slotPickerHideUsed = true; // состояние чекбокса «Скрыть используемых» (в рамках состава)
 async function loadEvents() {
     if (!supabaseClient || !currentUser) return;
     const { data, error } = await supabaseClient.from('user_events').select('*').order('sort_order', { ascending: true }).order('created_at', { ascending: true });
@@ -2210,6 +2211,7 @@ async function openEvent(eventId) {
     eventTeamsData = [];
     draftTeams = [];
     slotPickerTarget = null;
+      slotPickerHideUsed = true; // сброс чекбокса при открытии другого состава
     const ev = eventsData.find(e => e.id === eventId); if(!ev) return;
     document.querySelector('#cabinetEvents > .cabinet-toolbar').style.display = 'none';
     document.getElementById('eventsList').style.display = 'none';
@@ -2224,6 +2226,8 @@ async function openEvent(eventId) {
 }
 function closeEvent() {
     currentEventId = null; eventTeamsData = []; draftTeams = [];
+  slotPickerTarget = null;
+    slotPickerHideUsed = true;
     document.getElementById('eventView').style.display = 'none';
     document.getElementById('eventsList').style.display = '';
     document.querySelector('#cabinetEvents > .cabinet-toolbar').style.display = '';
@@ -2359,11 +2363,13 @@ function openSlotPicker(teamIndex, slot, isDefense) {
     document.getElementById('slotPickerSearch').value = '';
     // Чекбокс «Скрыть используемых» — только для обычных команд, включён по умолчанию.
     // Для КО — скрыт, занятые не скрываются.
-    const hideWrap = document.getElementById('spHideUsedWrap');
+        const hideWrap = document.getElementById('spHideUsedWrap');
     const hideCb = document.getElementById('spHideUsed');
     if (hideWrap && hideCb) {
         hideWrap.style.display = isDefense ? 'none' : 'inline-flex';
-        hideCb.checked = true; // по умолчанию скрывать занятых в обычных командах
+        // Восстанавливаем состояние чекбокса в рамках текущего состава.
+        // По умолчанию — включён (скрывать занятых).
+        hideCb.checked = slotPickerHideUsed;
     }
     
     // Заполняем селекты уникальными значениями из казармы
@@ -2390,8 +2396,11 @@ function openSlotPicker(teamIndex, slot, isDefense) {
         document.getElementById('spFilterElement').onchange = () => renderSlotPickerList(document.getElementById('slotPickerSearch').value);
         document.getElementById('spFilterClass').onchange = () => renderSlotPickerList(document.getElementById('slotPickerSearch').value);
         document.getElementById('spFilterStars').onchange = () => renderSlotPickerList(document.getElementById('slotPickerSearch').value);
-        const hideCb = document.getElementById('spHideUsed');
-        if (hideCb) hideCb.onchange = () => renderSlotPickerList(document.getElementById('slotPickerSearch').value);
+               const hideCb = document.getElementById('spHideUsed');
+        if (hideCb) hideCb.onchange = () => {
+            slotPickerHideUsed = hideCb.checked; // запоминаем в рамках состава
+            renderSlotPickerList(document.getElementById('slotPickerSearch').value);
+        };
     }
 
     renderSlotPickerList('');
