@@ -793,7 +793,8 @@ header { position:sticky; top:0; z-index:100; background:var(--header-bg); color
             <button type="button" id="forgotPasswordBtn" class="auth-link">Забыли пароль?</button>
             <div id="loginError" class="auth-error"></div>
         </form>
-        <form id="registerForm" class="auth-form">
+                <form id="registerForm" class="auth-form">
+            <label>Логин<input type="text" id="registerLogin" required minlength="3" maxlength="30" autocomplete="username" placeholder="Например: hero123"></label>
             <label>Email<input type="email" id="registerEmail" required autocomplete="email"></label>
             <label>Пароль<input type="password" id="registerPassword" required minlength="6" autocomplete="new-password"></label>
             <label>Подтвердите пароль<input type="password" id="registerPasswordConfirm" required minlength="6" autocomplete="new-password"></label>
@@ -1550,8 +1551,14 @@ async function checkUser() {
 }
 function updateAuthButton() {
     const btn = document.getElementById('authBtn'); if (!btn) return;
-    if (currentUser) { btn.classList.add('logged-in'); btn.title = 'В личный кабинет'; }
-    else { btn.classList.remove('logged-in'); btn.title = 'Войти'; }
+    if (currentUser) {
+        btn.classList.add('logged-in');
+        const login = currentUser.user_metadata && currentUser.user_metadata.login;
+        btn.title = login ? ('Личный кабинет — ' + login) : 'В личный кабинет';
+    } else {
+        btn.classList.remove('logged-in');
+        btn.title = 'Войти';
+    }
 }
 function initAuthButton() {
     const btn = document.getElementById('authBtn'); if (!btn) return;
@@ -1587,15 +1594,20 @@ async function handleLogin(e) {
 }
 async function handleRegister(e) {
     e.preventDefault();
+    const login = document.getElementById('registerLogin').value.trim();
     const email = document.getElementById('registerEmail').value.trim();
     const password = document.getElementById('registerPassword').value;
     const confirm = document.getElementById('registerPasswordConfirm').value;
     const errEl = document.getElementById('registerError'); const btn = e.target.querySelector('.auth-submit');
     errEl.textContent = '';
+    if (!login || login.length < 3) { errEl.textContent = 'Логин должен быть не короче 3 символов'; return; }
     if (password !== confirm) { errEl.textContent = 'Пароли не совпадают'; return; }
     btn.disabled = true; btn.textContent = 'Регистрация...';
     try {
-        const { data, error } = await supabaseClient.auth.signUp({ email, password });
+        const { data, error } = await supabaseClient.auth.signUp({
+            email, password,
+            options: { data: { login } }
+        });
         if (error) throw error;
         if (data.user && data.session) { currentUser = data.user; updateAuthButton(); if (viewHeroes.length) renderCards(viewHeroes); closeAuthModal(); e.target.reset(); console.log('✅ Регистрация и вход выполнены:', currentUser.email); }
         else { errEl.style.color = '#2b8a3e'; errEl.textContent = 'Регистрация успешна! Проверьте почту для подтверждения.'; }
@@ -1633,7 +1645,8 @@ function openCabinet() {
     document.querySelector('.wrap').style.display = 'none';
     document.querySelector('header').style.display = 'none';
     document.getElementById('cabinet').style.display = 'block';
-    document.getElementById('cabinetEmail').textContent = currentUser.email || '';
+       const login = currentUser.user_metadata && currentUser.user_metadata.login;
+    document.getElementById('cabinetEmail').textContent = login || currentUser.email || '';
     document.body.style.overflow = '';
     _filterContext = 'gallery';
     allHeroesById = {};
