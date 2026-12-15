@@ -1790,7 +1790,7 @@ function showBarracksHeroInfo(hero, b) {
         modal = document.createElement('div'); modal.id='barracksHeroModal'; modal.className='auth-modal';
         modal.innerHTML = '<div class="auth-dialog" style="max-width:700px; max-height:90vh; overflow-y:auto;"><button class="auth-close" id="bhClose">×</button><div id="bhContent"></div></div>';
         document.body.appendChild(modal);
-        modal.addEventListener('click', (e) => { if (e.target.id === 'barracksHeroModal') modal.classList.remove('show'); });
+       
         modal.querySelector('#bhClose').addEventListener('click', () => modal.classList.remove('show'));
     }
     const img = fileCellToUrl(hero[HERO_FIELDS.image]); const imgSrc = img?getOptimizedImageUrl(img):'';
@@ -1840,7 +1840,7 @@ function openEditBarracksModal(barracksId) {
             </div>
         </div>`;
         document.body.appendChild(modal);
-        modal.addEventListener('click', (e) => { if (e.target.id === 'editBarracksModal') modal.classList.remove('show'); });
+       
         modal.querySelector('#ebClose').addEventListener('click', () => modal.classList.remove('show'));
     }
         document.getElementById('ebName').textContent = hero[HERO_FIELDS.name];
@@ -2024,7 +2024,7 @@ function openTalentEditorForBarracks(barracksId) {
                 </div>
             </div>`;
         document.body.appendChild(modal);
-        modal.addEventListener('click', (e) => { if (e.target.id === 'barracksTalentModal') modal.classList.remove('show'); });
+       
         modal.querySelector('#btClose').addEventListener('click', () => modal.classList.remove('show'));
         modal.querySelector('#btCancel').addEventListener('click', () => modal.classList.remove('show'));
     }
@@ -2297,7 +2297,7 @@ function initRenameEventModal() {
     if (!modal) return;
     const closeBtn = document.getElementById('renameEventClose');
     if (closeBtn) closeBtn.addEventListener('click', () => modal.classList.remove('show'));
-    modal.addEventListener('click', (e) => { if (e.target.id === 'renameEventModal') modal.classList.remove('show'); });
+   
     const submit = document.getElementById('renameEventSubmit');
     if (submit) submit.addEventListener('click', async () => {
         const id = modal.dataset.eventId;
