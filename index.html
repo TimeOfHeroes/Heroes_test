@@ -1197,6 +1197,7 @@ function getOptimalSelections(hero, mode) {
 function renderTalentTree(hero, selections, mode) {
     const cn = hero[HERO_FIELDS.clazz];
     const tableEl = document.getElementById('talentTable');
+  console.log('renderTalentTree: mode =', mode, 'isManual =', mode === 'manual', 'tableEl.id =', tableEl.id, 'selectable before =', tableEl.querySelectorAll('.talent-cell.selectable').length);
     if (!tableEl) return;
     if (!classTalents[cn]) {
         tableEl.innerHTML = '<p>Нет данных о талантах для этого класса</p>';
@@ -2008,6 +2009,7 @@ function openTalentEditorForBarracks(barracksId) {
         // viewHeroes[currentIdx] используется в обработчике клика — подставим hero
         if (!viewHeroes.includes(hero)) { viewHeroes.push(hero); }
         currentIdx = viewHeroes.indexOf(hero);
+      console.log('renderBtTree: btMode =', btMode, 'typeof =', typeof btMode, 'btSelections =', JSON.stringify(btSelections));
         renderTalentTree(hero, btSelections, btMode);
         // Возвращаем
         btTable.id = 'btTalentTable';
