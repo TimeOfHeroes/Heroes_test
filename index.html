@@ -2143,6 +2143,7 @@ function initCabinet() {
     initBarracksFilters();
       const changeLoginBtn = document.getElementById('changeLoginBtn');
     if (changeLoginBtn) changeLoginBtn.addEventListener('click', () => {
+      console.log('changeLoginBtn CLICKED');
         const cur = (currentUser.user_metadata && currentUser.user_metadata.login) || '';
         document.getElementById('changeLoginInput').value = cur;
         document.getElementById('changeLoginError').textContent = '';
