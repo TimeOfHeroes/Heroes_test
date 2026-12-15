@@ -1213,6 +1213,11 @@ function renderTalentTree(hero, selections, mode) {
     }
     if (cur.length) groups.push(cur);
 
+    console.log('RENDER START: mode=', mode,
+        'selections=', JSON.stringify(selections),
+        'groups.length=', groups.length,
+        'branchGroups=', groups.map(g => g[0].branchGroup));
+
     const showActive = mode !== 'none';
     const isManual = mode === 'manual';
 
@@ -1273,9 +1278,11 @@ function renderTalentTree(hero, selections, mode) {
             if (cell.dataset.disabled === 'true') return;
             cell.addEventListener('click', (e) => {
                 e.stopPropagation();
+                console.log('CLICK START: dataset =', JSON.stringify(cell.dataset));
                 const gid = cell.dataset.group;
                 const side = cell.dataset.side;
                 const gi = parseInt(cell.dataset.groupIdx);
+                console.log('CLICK PARSED: gid=', gid, 'side=', side, 'gi=', gi);
                 if (!gid || !side) return;
 
                 // Проверка: все предыдущие группы должны быть выбраны
@@ -1284,6 +1291,7 @@ function renderTalentTree(hero, selections, mode) {
                     if (!selections[groups[i][0].branchGroup]) { ok = false; break; }
                 }
                 if (!ok) {
+                    console.log('CLICK BLOCKED: prev groups not selected');
                     const m = document.createElement('div');
                     m.textContent = '⚠️ Сначала выберите таланты в предыдущих строках!';
                     m.style.cssText = 'position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--tooltip-bg);color:var(--tooltip-text);padding:8px 16px;border-radius:8px;z-index:10001;font-size:13px;border:1px solid var(--border-color);';
@@ -1292,10 +1300,9 @@ function renderTalentTree(hero, selections, mode) {
                     return;
                 }
 
-                // Пишем выбор в selections (в основной модалке это currentHeroTalents,
-                // в модалке казармы — btSelections). Глобальный currentHeroTalents
-                // может быть уже восстановлен в старый объект после рендера.
+                // Пишем выбор в selections
                 selections[gid] = side;
+                console.log('CLICK WRITTEN: selections=', JSON.stringify(selections), 'mode=', mode);
 
                 const heroData = hero || viewHeroes[currentIdx];
                 const activeMode = mode || currentMode;
