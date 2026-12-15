@@ -1989,40 +1989,37 @@ function openTalentEditorForBarracks(barracksId) {
     }
 
     function renderBtTree() {
-      console.log('renderBtTree start: mainTable=', mainTable?.id, 'btTable=', btTable?.id, 'same=', mainTable === btTable);
-        // Используем renderTalentTree, но он пишет в #talentTable.
-        // Временно подменим ID, чтобы не ломать основную модалку.
-        const mainTable = document.getElementById('talentTable');
-        const btTable = document.getElementById('btTalentTable');
-        // Сохраняем оригинальное содержимое
-        const saved = mainTable.innerHTML;
-        // Временно перенаправляем: renderTalentTree ищет #talentTable
-        // Проще: скопируем логику через временную подмену ID
-        mainTable.id = '_talentTable_orig';
-        btTable.id = 'talentTable';
-        // Подменяем глобальные переменные для корректной работы кликов
-        const oldHeroTalents = currentHeroTalents;
-        const oldMode = currentMode;
-        const oldIdx = currentIdx;
-        currentHeroTalents = btSelections;
-        currentMode = btMode;
-        // viewHeroes[currentIdx] используется в обработчике клика — подставим hero
-        if (!viewHeroes.includes(hero)) { viewHeroes.push(hero); }
-        currentIdx = viewHeroes.indexOf(hero);
-      console.log('renderBtTree: btMode =', btMode, 'typeof =', typeof btMode, 'btSelections =', JSON.stringify(btSelections));
-        renderTalentTree(hero, btSelections, btMode);
-        // Возвращаем
-        btTable.id = 'btTalentTable';
-        mainTable.id = 'talentTable';
-        mainTable.innerHTML = saved;
-        currentHeroTalents = oldHeroTalents;
-        currentMode = oldMode;
-        currentIdx = oldIdx;
-        // После renderTalentTree клики пишут в currentHeroTalents, но мы вернули старую ссылку.
-        // Поэтому нужно перенавесить клики на btSelections.
-        // Проще: переопределим обработчики в btTable
-        // attachBtTreeClicks(hero); // удалено: renderTalentTree уже вешает корректные обработчики
-    }
+    // Объявляем в самом начале — до любого использования
+    const mainTable = document.getElementById('talentTable');
+    const btTable = document.getElementById('btTalentTable');
+    if (!mainTable || !btTable) return;
+
+    console.log('renderBtTree start: mainTable=', mainTable?.id, 'btTable=', btTable?.id, 'same=', mainTable === btTable);
+
+    // Сохраняем оригинальное содержимое
+    const saved = mainTable.innerHTML;
+    // Временно перенаправляем: renderTalentTree ищет #talentTable
+    mainTable.id = '_talentTable_orig';
+    btTable.id = 'talentTable';
+    // Подменяем глобальные переменные для корректной работы кликов
+    const oldHeroTalents = currentHeroTalents;
+    const oldMode = currentMode;
+    const oldIdx = currentIdx;
+    currentHeroTalents = btSelections;
+    currentMode = btMode;
+    // viewHeroes[currentIdx] используется в обработчике клика — подставим hero
+    if (!viewHeroes.includes(hero)) { viewHeroes.push(hero); }
+    currentIdx = viewHeroes.indexOf(hero);
+    console.log('renderBtTree: btMode =', btMode, 'typeof =', typeof btMode, 'btSelections =', JSON.stringify(btSelections));
+    renderTalentTree(hero, btSelections, btMode);
+    // Возвращаем
+    btTable.id = 'btTalentTable';
+    mainTable.id = 'talentTable';
+    mainTable.innerHTML = saved;
+    currentHeroTalents = oldHeroTalents;
+    currentMode = oldMode;
+    currentIdx = oldIdx;
+}
 
     function attachBtTreeClicks(hero) {
         const btTable = document.getElementById('btTalentTable');
