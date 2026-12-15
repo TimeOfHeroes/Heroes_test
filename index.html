@@ -2002,6 +2002,7 @@ function openEditBarracksModal(barracksId) {
 }
 let addHeroContext = { mode:'cabinet', heroId:null };
 function initAddHeroModal() {
+  console.log('initAddHeroModal CALLED');
     const select = document.getElementById('addHeroSelect');
     select.innerHTML = allHeroes.slice().sort((a,b)=>a[HERO_FIELDS.name].localeCompare(b[HERO_FIELDS.name],'ru')).map(h => `<option value="${h[HERO_FIELDS.id]}">${h[HERO_FIELDS.name]} (${h[HERO_FIELDS.element]}, ${h[HERO_FIELDS.clazz]})</option>`).join('');
     function updateStars(heroId) {
@@ -2020,6 +2021,7 @@ function initAddHeroModal() {
     document.getElementById('addHeroToBarracksBtn').addEventListener('click', () => openAddHeroModal('cabinet', null));
     document.getElementById('addHeroClose').addEventListener('click', () => document.getElementById('addHeroModal').classList.remove('show'));
     
+        console.log('addHeroSubmit handler attached');
     document.getElementById('addHeroSubmit').addEventListener('click', async () => {
         const errEl = document.getElementById('addHeroError'); errEl.textContent = '';
         let heroId;
@@ -2890,7 +2892,7 @@ Promise.all([
     new Promise((res,rej)=>Papa.parse(IMAGES_URL,{download:true,header:true,skipEmptyLines:true,complete:r=>{ r.data.forEach(row=>{ if(row['Название']&&row['Картинка']){ const url=fileCellToUrl(row['Картинка']); if(url) itemImages[row['Название']]=url; } }); console.log('✅ Картинки предметов загружены:',Object.keys(itemImages).length); res(); },error:rej}))
 ]).then(()=>{
     if(!allHeroes.length){ document.getElementById('count').textContent='Данные не найдены'; return; }
-    initAllFacets(allHeroes);
+       initAllFacets(allHeroes);
     initSortTooltip();
     attachEvents();
     initSupabase();
@@ -2899,15 +2901,10 @@ Promise.all([
     checkUser();
     initCabinet();
     initEventsModal();
-      initCabinet();
-    initEventsModal();
     initRenameEventModal();
     initEventView();
     applyFilters();
-    initEventView();
-    applyFilters();
-    console.log('🚀 Сайт готов к работе!');
-}).catch(e=>{ console.error('❌ Ошибка загрузки данных:',e); document.getElementById('count').textContent='Ошибка загрузки данных.'; });
+    console.log('🚀 Сайт готов к работе!');}).catch(e=>{ console.error('❌ Ошибка загрузки данных:',e); document.getElementById('count').textContent='Ошибка загрузки данных.'; });
 </script>
 </body>
 </html>
