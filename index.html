@@ -682,8 +682,9 @@ header { position:sticky; top:0; z-index:100; background:var(--header-bg); color
             <button class="cabinet-tab active" data-ctab="barracks">Казарма</button>
             <button class="cabinet-tab" data-ctab="events">Составы</button>
         </div>
-        <div class="cabinet-user">
+               <div class="cabinet-user">
             <span id="cabinetEmail"></span>
+            <button id="changeLoginBtn" class="btn btn-white" title="Сменить логин">✎</button>
             <button id="logoutBtn" class="btn btn-white">Выйти</button>
             <button id="closeCabinetBtn" class="btn">← В галерею</button>        </div>
     </div>
@@ -780,6 +781,18 @@ header { position:sticky; top:0; z-index:100; background:var(--header-bg); color
 
 <!-- Модалка аутентификации -->
 <div id="authModal" class="auth-modal">
+  <!-- Модалка смены логина -->
+<div id="changeLoginModal" class="auth-modal">
+    <div class="auth-dialog" style="max-width:400px;">
+        <button id="changeLoginClose" class="auth-close">×</button>
+        <h3 style="margin:0 0 16px;">Сменить логин</h3>
+        <div class="auth-form active" style="gap:12px;">
+            <label>Новый логин<input type="text" id="changeLoginInput" minlength="3" maxlength="30" placeholder="3–30 символов"></label>
+            <button id="changeLoginSubmit" class="auth-submit">Сохранить</button>
+            <div id="changeLoginError" class="auth-error"></div>
+        </div>
+    </div>
+</div>
     <div class="auth-dialog">
         <button id="authClose" class="auth-close">×</button>
         <div class="auth-tabs">
@@ -2128,6 +2141,37 @@ function initCabinet() {
     document.getElementById('barracksSearch').addEventListener('input', renderBarracks);
     initAddHeroModal();
     initBarracksFilters();
+      const changeLoginBtn = document.getElementById('changeLoginBtn');
+    if (changeLoginBtn) changeLoginBtn.addEventListener('click', () => {
+        const cur = (currentUser.user_metadata && currentUser.user_metadata.login) || '';
+        document.getElementById('changeLoginInput').value = cur;
+        document.getElementById('changeLoginError').textContent = '';
+        document.getElementById('changeLoginModal').classList.add('show');
+    });
+    const changeLoginClose = document.getElementById('changeLoginClose');
+    if (changeLoginClose) changeLoginClose.addEventListener('click', () => {
+        document.getElementById('changeLoginModal').classList.remove('show');
+    });
+    const changeLoginModal = document.getElementById('changeLoginModal');
+    if (changeLoginModal) changeLoginModal.addEventListener('click', (e) => {
+        if (e.target.id === 'changeLoginModal') e.target.classList.remove('show');
+    });
+    const changeLoginSubmit = document.getElementById('changeLoginSubmit');
+    if (changeLoginSubmit) changeLoginSubmit.addEventListener('click', async () => {
+        const next = document.getElementById('changeLoginInput').value.trim();
+        const errEl = document.getElementById('changeLoginError');
+        errEl.textContent = '';
+        if (next.length < 3 || next.length > 30) {
+            errEl.textContent = 'Логин должен быть от 3 до 30 символов';
+            return;
+        }
+        const { data, error } = await supabaseClient.auth.updateUser({ data: { login: next } });
+        if (error) { errEl.textContent = error.message; return; }
+        currentUser = data.user;
+        document.getElementById('cabinetEmail').textContent = next || currentUser.email || '';
+        updateAuthButton();
+        document.getElementById('changeLoginModal').classList.remove('show');
+    });
 }
 function initBarracksFilters() {
     document.getElementById('barracksFiltersBtn').addEventListener('click', () => {
