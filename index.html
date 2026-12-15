@@ -758,8 +758,8 @@ header { position:sticky; top:0; z-index:100; background:var(--header-bg); color
         <h3 style="margin:0 0 12px;">Выбрать героя</h3>
         <input type="search" id="slotPickerSearch" placeholder="Поиск по казарме" class="cabinet-search" style="margin-bottom:8px;">
         
-        <!-- Быстрые фильтры -->
-        <div class="slot-picker-filters" style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:12px;">
+               <!-- Быстрые фильтры -->
+        <div class="slot-picker-filters" style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:12px; align-items:center;">
             <select id="spFilterElement" class="sp-filter-select">
                 <option value="">Все стихии</option>
             </select>
@@ -769,6 +769,9 @@ header { position:sticky; top:0; z-index:100; background:var(--header-bg); color
             <select id="spFilterStars" class="sp-filter-select">
                 <option value="">Все звёзды</option>
             </select>
+            <label id="spHideUsedWrap" style="display:inline-flex; align-items:center; gap:4px; font-size:12px; cursor:pointer;">
+                <input type="checkbox" id="spHideUsed" checked> Скрыть используемых
+            </label>
         </div>
 
         <div id="slotPickerList" class="slot-picker-list"></div>
@@ -2343,6 +2346,14 @@ function openSlotPicker(teamIndex, slot, isDefense) {
     slotPickerTarget = { teamIndex, slot, isDefense };
     document.getElementById('slotPickerModal').classList.add('show');
     document.getElementById('slotPickerSearch').value = '';
+    // Чекбокс «Скрыть используемых» — только для обычных команд, включён по умолчанию.
+    // Для КО — скрыт, занятые не скрываются.
+    const hideWrap = document.getElementById('spHideUsedWrap');
+    const hideCb = document.getElementById('spHideUsed');
+    if (hideWrap && hideCb) {
+        hideWrap.style.display = isDefense ? 'none' : 'inline-flex';
+        hideCb.checked = true; // по умолчанию скрывать занятых в обычных командах
+    }
     
     // Заполняем селекты уникальными значениями из казармы
     const heroes = barracksData.map(b => allHeroesById[b.hero_id]).filter(Boolean);
@@ -2368,6 +2379,8 @@ function openSlotPicker(teamIndex, slot, isDefense) {
         document.getElementById('spFilterElement').onchange = () => renderSlotPickerList(document.getElementById('slotPickerSearch').value);
         document.getElementById('spFilterClass').onchange = () => renderSlotPickerList(document.getElementById('slotPickerSearch').value);
         document.getElementById('spFilterStars').onchange = () => renderSlotPickerList(document.getElementById('slotPickerSearch').value);
+        const hideCb = document.getElementById('spHideUsed');
+        if (hideCb) hideCb.onchange = () => renderSlotPickerList(document.getElementById('slotPickerSearch').value);
     }
 
     renderSlotPickerList('');
@@ -2375,8 +2388,16 @@ function openSlotPicker(teamIndex, slot, isDefense) {
 function renderSlotPickerList(query) {
     if (!slotPickerTarget) return;
     const { isDefense } = slotPickerTarget;
+    // Обычные команды: скрывать занятых, если чекбокс включён (по умолчанию — включён).
+    // КО: никогда не скрывать занятых — показываем всех с учётом фильтров.
     let occ = new Set();
-    if (!isDefense) occ = new Set(eventTeamsData.filter(t => !t.is_defense && t.user_hero_id).map(t => t.user_hero_id));
+    if (!isDefense) {
+        const hideCb = document.getElementById('spHideUsed');
+        const hideUsed = hideCb ? hideCb.checked : true;
+        if (hideUsed) {
+            occ = new Set(eventTeamsData.filter(t => !t.is_defense && t.user_hero_id).map(t => t.user_hero_id));
+        }
+    }
     const q = (query||'').trim().toLowerCase();
     
     // Получаем значения быстрых фильтров
