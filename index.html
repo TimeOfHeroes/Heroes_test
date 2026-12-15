@@ -782,17 +782,7 @@ header { position:sticky; top:0; z-index:100; background:var(--header-bg); color
 <!-- Модалка аутентификации -->
 <div id="authModal" class="auth-modal">
   <!-- Модалка смены логина -->
-<div id="changeLoginModal" class="auth-modal">
-    <div class="auth-dialog" style="max-width:400px;">
-        <button id="changeLoginClose" class="auth-close">×</button>
-        <h3 style="margin:0 0 16px;">Сменить логин</h3>
-        <div class="auth-form active" style="gap:12px;">
-            <label>Новый логин<input type="text" id="changeLoginInput" minlength="3" maxlength="30" placeholder="3–30 символов"></label>
-            <button id="changeLoginSubmit" class="auth-submit">Сохранить</button>
-            <div id="changeLoginError" class="auth-error"></div>
-        </div>
-    </div>
-</div>
+
     <div class="auth-dialog">
         <button id="authClose" class="auth-close">×</button>
         <div class="auth-tabs">
@@ -816,7 +806,17 @@ header { position:sticky; top:0; z-index:100; background:var(--header-bg); color
         </form>
     </div>
 </div>
-
+<div id="changeLoginModal" class="auth-modal">
+    <div class="auth-dialog" style="max-width:400px;">
+        <button id="changeLoginClose" class="auth-close">×</button>
+        <h3 style="margin:0 0 16px;">Сменить логин</h3>
+        <div class="auth-form active" style="gap:12px;">
+            <label>Новый логин<input type="text" id="changeLoginInput" minlength="3" maxlength="30" placeholder="3–30 символов"></label>
+            <button id="changeLoginSubmit" class="auth-submit">Сохранить</button>
+            <div id="changeLoginError" class="auth-error"></div>
+        </div>
+    </div>
+</div>
 <!-- Модальное окно героя -->
 <div id="modal" class="modal">
 <div class="dialog">
