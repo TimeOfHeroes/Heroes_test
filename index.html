@@ -1929,7 +1929,7 @@ function initAddHeroModal() {
     updateStars(parseInt(select.value));
     document.getElementById('addHeroToBarracksBtn').addEventListener('click', () => openAddHeroModal('cabinet', null));
     document.getElementById('addHeroClose').addEventListener('click', () => document.getElementById('addHeroModal').classList.remove('show'));
-    document.getElementById('addHeroModal').addEventListener('click', (e) => { if (e.target.id === 'addHeroModal') e.target.classList.remove('show'); });
+    
     document.getElementById('addHeroSubmit').addEventListener('click', async () => {
         const errEl = document.getElementById('addHeroError'); errEl.textContent = '';
         let heroId;
@@ -2165,9 +2165,7 @@ function initCabinet() {
         document.getElementById('changeLoginModal').classList.remove('show');
     });
     const changeLoginModal = document.getElementById('changeLoginModal');
-    if (changeLoginModal) changeLoginModal.addEventListener('click', (e) => {
-        if (e.target.id === 'changeLoginModal') e.target.classList.remove('show');
-    });
+   
     const changeLoginSubmit = document.getElementById('changeLoginSubmit');
     if (changeLoginSubmit) changeLoginSubmit.addEventListener('click', async () => {
         const next = document.getElementById('changeLoginInput').value.trim();
@@ -2328,7 +2326,7 @@ function initRenameEventModal() {
 function initEventsModal() {
     document.getElementById('addEventBtn').addEventListener('click', () => { document.getElementById('eventModal').classList.add('show'); document.getElementById('eventNameInput').value=''; document.getElementById('eventModalError').textContent=''; });
     document.getElementById('eventModalClose').addEventListener('click', () => document.getElementById('eventModal').classList.remove('show'));
-    document.getElementById('eventModal').addEventListener('click', (e) => { if (e.target.id === 'eventModal') e.target.classList.remove('show'); });
+   
        document.getElementById('eventCreateSubmit').addEventListener('click', async () => {
     const name = document.getElementById('eventNameInput').value.trim();
     const errEl = document.getElementById('eventModalError');
@@ -2681,7 +2679,7 @@ function initEventView() {
         renderEventView();
     });
     document.getElementById('slotPickerClose').addEventListener('click', () => { document.getElementById('slotPickerModal').classList.remove('show'); slotPickerTarget = null; });
-    document.getElementById('slotPickerModal').addEventListener('click', (e) => { if (e.target.id === 'slotPickerModal') { e.target.classList.remove('show'); slotPickerTarget = null; } });
+    
 }
 
 // ===== RENDERCARDS (новая версия с кнопкой +) =====
