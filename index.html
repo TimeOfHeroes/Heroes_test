@@ -749,8 +749,19 @@ header { position:sticky; top:0; z-index:100; background:var(--header-bg); color
         </div>
     </div>
 </div>
+<!-- Модалка переименования состава -->
+<div id="renameEventModal" class="auth-modal">
+    <div class="auth-dialog" style="max-width:420px;">
+        <button id="renameEventClose" class="auth-close">×</button>
+        <h3 style="margin:0 0 16px;">Переименовать состав</h3>
+        <div class="auth-form active" style="gap:12px;">
+            <label>Новое название<input type="text" id="renameEventInput" maxlength="60" placeholder="Например: Война"></label>
+            <button id="renameEventSubmit" class="auth-submit">Сохранить</button>
+            <div id="renameEventError" class="auth-error"></div>
+        </div>
+    </div>
+</div>
 
-<!-- Модалка выбора героя в слот -->
 <!-- Модалка выбора героя в слот -->
 <div id="slotPickerModal" class="auth-modal">
     <div class="auth-dialog" style="max-width:600px;">
@@ -2231,8 +2242,88 @@ function renderEventsList() {
     const list = document.getElementById('eventsList'), empty = document.getElementById('eventsEmpty');
     if (!eventsData.length) { list.innerHTML=''; empty.style.display='block'; return; }
     empty.style.display='none';
-    list.innerHTML = eventsData.map(ev => `<div class="event-item" data-id="${ev.id}"><span class="ev-name">${ev.name}</span><span style="font-size:12px;opacity:0.6;">${ev._teamCount||0} ком. →</span></div>`).join('');
-    list.querySelectorAll('.event-item').forEach(el => el.addEventListener('click', () => openEvent(el.dataset.id)));
+    list.innerHTML = eventsData.map(ev => `
+        <div class="event-item" data-id="${ev.id}" style="display:flex; align-items:center; gap:8px; justify-content:space-between;">
+            <span class="ev-name" style="flex:1; cursor:pointer;">${escapeHtml(ev.name)}</span>
+            <span style="font-size:12px; opacity:0.6; white-space:nowrap;">${ev._teamCount||0} ком.</span>
+            <button class="btn" data-action="edit-event" data-id="${ev.id}" title="Переименовать">Редактировать</button>
+            <button class="btn btn-white" data-action="delete-event" data-id="${ev.id}" title="Удалить состав">Удалить</button>
+        </div>
+    `).join('');
+    // Клик по имени — открыть состав
+    list.querySelectorAll('.ev-name').forEach(el => {
+        el.addEventListener('click', () => {
+            const item = el.closest('.event-item');
+            openEvent(item.dataset.id);
+        });
+    });
+    // Кнопка «Редактировать» — модалка переименования
+    list.querySelectorAll('[data-action="edit-event"]').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            openRenameEventModal(btn.dataset.id);
+        });
+    });
+    // Кнопка «Удалить» — confirm + удаление
+    list.querySelectorAll('[data-action="delete-event"]').forEach(btn => {
+        btn.addEventListener('click', async (e) => {
+            e.stopPropagation();
+            const id = btn.dataset.id;
+            const ev = eventsData.find(x => x.id === id);
+            if (!ev) return;
+            if (!confirm('Удалить состав «' + ev.name + '» со всеми командами?')) return;
+            // Удаляем команды состава (если нет каскада)
+            await supabaseClient.from('user_teams').delete().eq('event_id', id);
+            const { error } = await supabaseClient.from('user_events').delete().eq('id', id);
+            if (error) { alert('Ошибка удаления: ' + error.message); return; }
+            eventsData = eventsData.filter(x => x.id !== id);
+            renderEventsList();
+        });
+    });
+}
+  function openRenameEventModal(eventId) {
+    const ev = eventsData.find(x => x.id === eventId);
+    if (!ev) return;
+    const modal = document.getElementById('renameEventModal');
+    if (!modal) return;
+    document.getElementById('renameEventInput').value = ev.name;
+    document.getElementById('renameEventError').textContent = '';
+    modal.classList.add('show');
+    modal.dataset.eventId = eventId; // запоминаем, какой состав переименовываем
+}
+
+function initRenameEventModal() {
+    const modal = document.getElementById('renameEventModal');
+    if (!modal) return;
+    const closeBtn = document.getElementById('renameEventClose');
+    if (closeBtn) closeBtn.addEventListener('click', () => modal.classList.remove('show'));
+    modal.addEventListener('click', (e) => { if (e.target.id === 'renameEventModal') modal.classList.remove('show'); });
+    const submit = document.getElementById('renameEventSubmit');
+    if (submit) submit.addEventListener('click', async () => {
+        const id = modal.dataset.eventId;
+        const name = document.getElementById('renameEventInput').value.trim();
+        const errEl = document.getElementById('renameEventError');
+        errEl.textContent = '';
+        if (!name) { errEl.textContent = 'Введите название'; return; }
+        // Проверка дубля в памяти (исключая текущий состав)
+        if (eventsData.some(e => e.id !== id && e.name.toLowerCase() === name.toLowerCase())) {
+            errEl.textContent = 'Состав с таким названием уже существует';
+            return;
+        }
+        const { error } = await supabaseClient.from('user_events').update({ name }).eq('id', id);
+        if (error) {
+            if (error.code === '23505') {
+                errEl.textContent = 'Состав с таким названием уже существует';
+            } else {
+                errEl.textContent = error.message;
+            }
+            return;
+        }
+        const ev = eventsData.find(x => x.id === id);
+        if (ev) ev.name = name;
+        modal.classList.remove('show');
+        renderEventsList();
+    });
 }
 function initEventsModal() {
     document.getElementById('addEventBtn').addEventListener('click', () => { document.getElementById('eventModal').classList.add('show'); document.getElementById('eventNameInput').value=''; document.getElementById('eventModalError').textContent=''; });
@@ -2720,6 +2811,11 @@ Promise.all([
     checkUser();
     initCabinet();
     initEventsModal();
+      initCabinet();
+    initEventsModal();
+    initRenameEventModal();
+    initEventView();
+    applyFilters();
     initEventView();
     applyFilters();
     console.log('🚀 Сайт готов к работе!');
