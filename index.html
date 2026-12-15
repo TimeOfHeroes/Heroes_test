@@ -1195,7 +1195,7 @@ function getOptimalSelections(hero, mode) {
     return sel;
 }
 function renderTalentTree(hero, selections, mode, tableElOverride) {
-    console.log('renderTalentTree CALLED: hero=', !!hero, 'cn=', hero?.[HERO_FIELDS.clazz], 'mode=', mode, 'selections=', JSON.stringify(selections));
+
 
     const cn = hero[HERO_FIELDS.clazz];
    const tableEl = tableElOverride || document.getElementById('talentTable');
@@ -1216,11 +1216,6 @@ function renderTalentTree(hero, selections, mode, tableElOverride) {
     }
     if (cur.length) groups.push(cur);
 
-    console.log('RENDER START: mode=', mode,
-        'selections=', JSON.stringify(selections),
-        'groups.length=', groups.length,
-        'branchGroups=', groups.map(g => g[0].branchGroup));
-
     const showActive = mode !== 'none';
     const isManual = mode === 'manual';
 
@@ -1228,7 +1223,6 @@ function renderTalentTree(hero, selections, mode, tableElOverride) {
     // Первая группа (gi=0) доступна всегда — даже если selections пуст.
     const prevAllSelected = (idx) => {
         for (let i = 0; i < idx; i++) {
-          console.log('prevAllSelected(' + idx + '): i=' + i + ' group=' + groups[i][0].branchGroup + ' val=' + selections[groups[i][0].branchGroup]);
             if (!selections[groups[i][0].branchGroup]) return false;
         }
         return true;
@@ -1240,7 +1234,7 @@ function renderTalentTree(hero, selections, mode, tableElOverride) {
         const gid = g[0].branchGroup;
         const side = selections[gid];
         const canSel = isManual ? prevAllSelected(gi) : true;
-console.log('gi=' + gi + ' gid=' + gid + ' canSel=' + canSel + ' isManual=' + isManual);
+
         for (const t of g) {
             html += '<div class="talent-row">';
             const cell = (tid, isActive, isMand, sideAttr) => {
@@ -1282,11 +1276,11 @@ console.log('gi=' + gi + ' gid=' + gid + ' canSel=' + canSel + ' isManual=' + is
             if (cell.dataset.disabled === 'true') return;
             cell.addEventListener('click', (e) => {
                 e.stopPropagation();
-                console.log('CLICK START: dataset =', JSON.stringify(cell.dataset));
+                
                 const gid = cell.dataset.group;
                 const side = cell.dataset.side;
                 const gi = parseInt(cell.dataset.groupIdx);
-                console.log('CLICK PARSED: gid=', gid, 'side=', side, 'gi=', gi);
+                
                 if (!gid || !side) return;
 
                 // Проверка: все предыдущие группы должны быть выбраны
@@ -1295,7 +1289,7 @@ console.log('gi=' + gi + ' gid=' + gid + ' canSel=' + canSel + ' isManual=' + is
                     if (!selections[groups[i][0].branchGroup]) { ok = false; break; }
                 }
                 if (!ok) {
-                    console.log('CLICK BLOCKED: prev groups not selected');
+                  
                     const m = document.createElement('div');
                     m.textContent = '⚠️ Сначала выберите таланты в предыдущих строках!';
                     m.style.cssText = 'position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--tooltip-bg);color:var(--tooltip-text);padding:8px 16px;border-radius:8px;z-index:10001;font-size:13px;border:1px solid var(--border-color);';
@@ -1306,7 +1300,7 @@ console.log('gi=' + gi + ' gid=' + gid + ' canSel=' + canSel + ' isManual=' + is
 
                 // Пишем выбор в selections
                 selections[gid] = side;
-                console.log('CLICK WRITTEN: selections=', JSON.stringify(selections), 'mode=', mode);
+                
 
                 const heroData = hero || viewHeroes[currentIdx];
                 const activeMode = mode || currentMode;
@@ -2005,7 +1999,7 @@ function openTalentEditorForBarracks(barracksId) {
     const btTable = document.getElementById('btTalentTable');
     if (!mainTable || !btTable) return;
 
-    console.log('renderBtTree start: mainTable=', mainTable?.id, 'btTable=', btTable?.id, 'same=', mainTable === btTable);
+   ;
 
     // Сохраняем оригинальное содержимое
     const saved = mainTable.innerHTML;
@@ -2021,7 +2015,7 @@ function openTalentEditorForBarracks(barracksId) {
     // viewHeroes[currentIdx] используется в обработчике клика — подставим hero
     if (!viewHeroes.includes(hero)) { viewHeroes.push(hero); }
     currentIdx = viewHeroes.indexOf(hero);
-    console.log('renderBtTree: btMode =', btMode, 'typeof =', typeof btMode, 'btSelections =', JSON.stringify(btSelections));
+  
     renderTalentTree(hero, btSelections, btMode, btTable);
     // Возвращаем
     btTable.id = 'btTalentTable';
