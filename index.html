@@ -728,7 +728,6 @@ header { position:sticky; top:0; z-index:100; background:var(--header-bg); color
         <div class="auth-form active" style="gap:12px;">
             <label id="addHeroSelectWrap">Герой<select id="addHeroSelect"></select></label>
             <div id="addHeroNameWrap" style="display:none; font-weight:600; font-size:15px; margin-bottom:4px;"></div>
-            <label>Количество<input type="number" id="addHeroQuantity" min="1" value="1"></label>
             <label>Звёзды<select id="addHeroStars"></select></label>
             <label>Уровень навыка<select id="addHeroSkill"><option>2/8</option><option>3/8</option><option>4/8</option><option>5/8</option><option>6/8</option><option>7/8</option><option>8/8</option></select></label>
             <button id="addHeroSubmit" class="auth-submit">Добавить</button>
@@ -1768,7 +1767,7 @@ function showBarracksHeroInfo(hero, b) {
                 <h2 style="margin:0 0 8px;">${hero[HERO_FIELDS.name]}</h2>
                 <div style="font-size:13px;opacity:0.8;margin-bottom:8px;">${hero[HERO_FIELDS.element]} • ${b.star_level}/${maxStars}★ • ${hero[HERO_FIELDS.clazz]}</div>
                 <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:10px;"><span><span class="icon-sword"></span> ${calc.attack}</span><span><span class="icon-shield"></span> ${calc.defense}</span><span><span class="icon-health"></span> ${calc.hp}</span></div>
-                <div style="font-size:13px;margin-bottom:6px;"><b>В казарме:</b> ${b.quantity} шт., навык ${b.skill_level}, ${b.star_level}/${maxStars}★</div>
+               <div style="font-size:13px;margin-bottom:6px;"><b>В казарме:</b> навык ${b.skill_level}, ${b.star_level}/${maxStars}★</div>
                 <div style="font-size:13px;margin-bottom:6px;"><b>Скорость маны:</b> ${hero[HERO_FIELDS.mana]||'—'} · <b>Цели:</b> ${hero[HERO_FIELDS.attackType]||'—'}</div>
                 <div style="font-size:13px;margin-bottom:6px;"><b>Призыв:</b> ${hero[HERO_FIELDS.summon]||'—'}</div>
             </div>
@@ -1794,12 +1793,12 @@ function openEditBarracksModal(barracksId) {
         modal.innerHTML = `<div class="auth-dialog" style="max-width:480px;">
             <button class="auth-close" id="ebClose">×</button>
             <h3 style="margin:0 0 16px;">Изменить: <span id="ebName"></span></h3>
-            <div class="auth-form active" style="gap:12px;">
-                <label>Количество <input type="number" id="ebQuantity" min="1"></label>
+                <div class="auth-form active" style="gap:12px;">
                 <label>Звёзды <select id="ebStars"></select></label>
-                <label>Уровень навыка <select id="ebSkill"><option>2/8</option><option>3/8</option><option>4/8</option><option>5/8</option><option>6/8</option><option>7/8</option><option>8/8</option></select></label>
+                <label>Уровень навыка <select id="ebSkill"><option>2/8</option>...</select></label>
                 <button class="auth-submit" id="ebSave">Сохранить</button>
                 <button type="button" class="btn" id="ebTalents" style="margin-top:4px;">Таланты</button>
+                <button type="button" class="btn" id="ebDuplicate" style="margin-top:4px;">Дублировать</button>
                 <div class="auth-error" id="ebError"></div>
             </div>
         </div>`;
@@ -1807,8 +1806,7 @@ function openEditBarracksModal(barracksId) {
         modal.addEventListener('click', (e) => { if (e.target.id === 'editBarracksModal') modal.classList.remove('show'); });
         modal.querySelector('#ebClose').addEventListener('click', () => modal.classList.remove('show'));
     }
-    document.getElementById('ebName').textContent = hero[HERO_FIELDS.name];
-    document.getElementById('ebQuantity').value = b.quantity;
+        document.getElementById('ebName').textContent = hero[HERO_FIELDS.name];
     const maxStars = hero ? (parseInt(hero[HERO_FIELDS.stars]) || 5) : 5;
     const sel = document.getElementById('ebStars'); sel.innerHTML = '';
     for (let s=1; s<=maxStars; s++) { const o=document.createElement('option'); o.value=s; o.textContent=s+'/'+maxStars+'★'; if(s===b.star_level) o.selected=true; sel.appendChild(o); }
@@ -1841,8 +1839,7 @@ function openEditBarracksModal(barracksId) {
     };
 
     modal.classList.add('show');
-    document.getElementById('ebSave').onclick = async () => {
-        const quantity = parseInt(document.getElementById('ebQuantity').value) || 1;
+        document.getElementById('ebSave').onclick = async () => {
         const star_level = parseInt(document.getElementById('ebStars').value) || 1;
         const skill_level = document.getElementById('ebSkill').value;
         if (star_level > maxStars) { document.getElementById('ebError').textContent = 'Звёзд не может быть больше '+maxStars; return; }
@@ -1854,10 +1851,26 @@ function openEditBarracksModal(barracksId) {
             if (!confirm('При понижении звёзд или навыка таланты будут сброшены. Продолжить?')) return;
             talent_selections = {};
         }
-        const { error } = await supabaseClient.from('user_heroes').update({ quantity, star_level, skill_level, talent_selections }).eq('id', b.id);
+        const { error } = await supabaseClient.from('user_heroes').update({ star_level, skill_level, talent_selections }).eq('id', b.id);
         if (error) { document.getElementById('ebError').textContent = error.message; return; }
-        b.quantity = quantity; b.star_level = star_level; b.skill_level = skill_level; b.talent_selections = talent_selections;
-                modal.classList.remove('show'); renderBarracks(); refreshMainCounters();
+        b.star_level = star_level; b.skill_level = skill_level; b.talent_selections = talent_selections;
+        modal.classList.remove('show'); renderBarracks(); refreshMainCounters();
+    };
+      document.getElementById('ebDuplicate').onclick = async () => {
+        // Создаём копию записи с теми же параметрами, quantity = 1
+        const { data, error } = await supabaseClient.from('user_heroes').insert({
+            user_id: currentUser.id,
+            hero_id: b.hero_id,
+            quantity: 1,
+            star_level: b.star_level,
+            skill_level: b.skill_level,
+            talent_selections: b.talent_selections || {}
+        }).select().single();
+        if (error) { document.getElementById('ebError').textContent = error.message; return; }
+        barracksData.push(data);
+        modal.classList.remove('show');
+        renderBarracks();
+        refreshMainCounters();
     };
 }
 let addHeroContext = { mode:'cabinet', heroId:null };
@@ -1885,14 +1898,13 @@ function initAddHeroModal() {
         let heroId;
         if (addHeroContext.mode === 'card') heroId = addHeroContext.heroId;
         else heroId = parseInt(select.value);
-        const quantity = parseInt(document.getElementById('addHeroQuantity').value) || 1;
         const star_level = parseInt(document.getElementById('addHeroStars').value) || 1;
         const skill_level = document.getElementById('addHeroSkill').value;
         // Проверка: star_level не больше максимума
         const hero = allHeroes.find(h => String(h[HERO_FIELDS.id]) === String(heroId));
         const maxStars = hero ? (parseInt(hero[HERO_FIELDS.stars])||5) : 5;
         if (star_level > maxStars) { errEl.textContent = 'Звёзд не может быть больше '+maxStars; return; }
-        const { data, error } = await supabaseClient.from('user_heroes').insert({ user_id: currentUser.id, hero_id: heroId, quantity, star_level, skill_level, talent_selections: {} }).select().single();
+       const { data, error } = await supabaseClient.from('user_heroes').insert({ user_id: currentUser.id, hero_id: heroId, quantity: 1, star_level, skill_level, talent_selections: {} }).select().single();
         if (error) { errEl.textContent = error.message; return; }
         barracksData.push(data);
         document.getElementById('addHeroModal').classList.remove('show');
@@ -1927,14 +1939,13 @@ function openAddHeroModal(mode, heroId) {
             sel.appendChild(o);
         }
     }
-    document.getElementById('addHeroQuantity').value = 1;
     document.getElementById('addHeroSkill').value = '2/8';
     document.getElementById('addHeroError').textContent = '';
     document.getElementById('addHeroModal').classList.add('show');
 }
 function refreshMainCounters() {
     const counts = {};
-    barracksData.forEach(b => { counts[b.hero_id] = (counts[b.hero_id]||0) + (b.quantity||1); });
+    barracksData.forEach(b => { counts[b.hero_id] = (counts[b.hero_id]||0) + 1; });
     document.querySelectorAll('.card .add-to-barracks-counter').forEach(el => {
         const hid = parseInt(el.dataset.heroId); const c = counts[hid]||0;
         el.textContent = c>0 ? ('×'+c) : '';
@@ -2519,7 +2530,7 @@ function initEventView() {
 function renderCards(heroes){
     if(!heroes.length){ document.getElementById('cards').innerHTML=''; document.getElementById('empty').style.display='block'; return; }
     document.getElementById('empty').style.display='none';
-    const counts = {}; barracksData.forEach(b => { counts[b.hero_id] = (counts[b.hero_id]||0)+(b.quantity||1); });
+        const counts = {}; barracksData.forEach(b => { counts[b.hero_id] = (counts[b.hero_id]||0)+1; });
     document.getElementById('cards').innerHTML = heroes.map((r,i) => {
         let img = fileCellToUrl(r[HERO_FIELDS.image]); let oi = img?getOptimizedImageUrl(img):''; let src = oi||img;
         let ab = String(r[HERO_FIELDS.abilities]||''); let cl = ab.replace(/^'|'$/g,''); let has = cl.trim().length>0;
