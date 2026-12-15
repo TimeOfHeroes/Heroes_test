@@ -1606,11 +1606,11 @@ async function checkUser() {
         const { data: { user } } = await supabaseClient.auth.getUser();
         currentUser = user;
         updateAuthButton();
-        if (currentUser) {
+               if (currentUser) {
             // Загружаем казарму сразу, чтобы счётчики ×N на карточках галереи были видны
             await loadBarracksForCounters();
         }
-        if (viewHeroes.length) renderCards(viewHeroes);
+        if (allHeroes.length) applyFilters();
     } catch (e) { console.error('Ошибка проверки пользователя:', e); }
 }
 function updateAuthButton() {
@@ -1651,7 +1651,10 @@ async function handleLogin(e) {
     try {
         const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
         if (error) throw error;
-        currentUser = data.user; updateAuthButton(); if (viewHeroes.length) renderCards(viewHeroes); closeAuthModal(); e.target.reset();
+                currentUser = data.user; updateAuthButton();
+        await loadBarracksForCounters();
+        if (allHeroes.length) applyFilters();
+        closeAuthModal(); e.target.reset();
         console.log('✅ Вход выполнен:', currentUser.email);
     } catch (err) { errEl.textContent = translateAuthError(err.message); }
     finally { btn.disabled = false; btn.textContent = 'Войти'; }
@@ -1673,7 +1676,13 @@ async function handleRegister(e) {
             options: { data: { login } }
         });
         if (error) throw error;
-        if (data.user && data.session) { currentUser = data.user; updateAuthButton(); if (viewHeroes.length) renderCards(viewHeroes); closeAuthModal(); e.target.reset(); console.log('✅ Регистрация и вход выполнены:', currentUser.email); }
+                if (data.user && data.session) {
+            currentUser = data.user; updateAuthButton();
+            await loadBarracksForCounters();
+            if (allHeroes.length) applyFilters();
+            closeAuthModal(); e.target.reset();
+            console.log('✅ Регистрация и вход выполнены:', currentUser.email);
+        }
         else { errEl.style.color = '#2b8a3e'; errEl.textContent = 'Регистрация успешна! Проверьте почту для подтверждения.'; }
     } catch (err) { errEl.style.color = '#e03131'; errEl.textContent = translateAuthError(err.message); }
     finally { btn.disabled = false; btn.textContent = 'Зарегистрироваться'; }
@@ -1695,7 +1704,7 @@ function initAuthForms() {
     const rf = document.getElementById('registerForm'); if (rf) rf.addEventListener('submit', handleRegister);
     const ac = document.getElementById('authClose'); if (ac) ac.addEventListener('click', closeAuthModal);
     const fp = document.getElementById('forgotPasswordBtn'); if (fp) fp.addEventListener('click', () => { alert('Восстановление пароля будет доступно после подключения SMTP. Пока обратитесь к администратору.'); });
-       if (supabaseClient) supabaseClient.auth.onAuthStateChange(async (event, session) => {
+           if (supabaseClient) supabaseClient.auth.onAuthStateChange(async (event, session) => {
         currentUser = session ? session.user : null;
         updateAuthButton();
         if (currentUser) {
@@ -1703,7 +1712,7 @@ function initAuthForms() {
         } else {
             barracksData = [];
         }
-        if (viewHeroes.length) renderCards(viewHeroes);
+        if (allHeroes.length) applyFilters();
         if (event === 'SIGNED_OUT') console.log('👋 Пользователь вышел');
     });
 }
@@ -1765,12 +1774,12 @@ async function loadBarracks() {
     const { data, error } = await supabaseClient.from('user_heroes').select('*').order('created_at', { ascending: true });
     if (error) { console.error('Ошибка загрузки казармы для счётчиков:', error); return; }
     barracksData = data || [];
-    // Заполняем allHeroesById (если ещё не заполнен)
     if (!Object.keys(allHeroesById).length) {
         allHeroes.forEach(h => { allHeroesById[h[HERO_FIELDS.id]] = h; });
     }
+    // Если карточки уже отрендерены — обновляем счётчики; иначе renderCards сделает это при следующем вызове
     refreshMainCounters();
-} 
+}
 function getBarracksHeroRecord(b) { return allHeroesById[b.hero_id]; }
 function renderBarracks() {
     const list = document.getElementById('barracksList'), empty = document.getElementById('barracksEmpty'), countEl = document.getElementById('barracksCount');
