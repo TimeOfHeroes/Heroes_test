@@ -1272,6 +1272,7 @@ function renderTalentTree(hero, selections, mode) {
     if (isManual) {
         tableEl.querySelectorAll('.talent-cell.selectable').forEach(cell => {
             if (cell.dataset.disabled === 'true') return;
+          console.log('attach click:', gid, side, 'disabled=', cell.dataset.disabled);
             cell.addEventListener('click', (e) => {
                 e.stopPropagation();
                 const gid = cell.dataset.group;
@@ -1990,6 +1991,7 @@ function openTalentEditorForBarracks(barracksId) {
     }
 
     function renderBtTree() {
+      console.log('renderBtTree start: mainTable=', mainTable?.id, 'btTable=', btTable?.id, 'same=', mainTable === btTable);
         // Используем renderTalentTree, но он пишет в #talentTable.
         // Временно подменим ID, чтобы не ломать основную модалку.
         const mainTable = document.getElementById('talentTable');
