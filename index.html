@@ -920,6 +920,7 @@ const TOKENS_URL = 'number_of_talents.csv?ts=' + Date.now();
 const IMAGES_URL = 'item_images.csv?ts=' + Date.now();
 const ICON_NAMES = { star:'Star_icon', sword:'Sword_icon_ffffff', shield:'Shield_icon_ffffff', health:'Health_icon_ffffff', tree:'TalantTree_icon', upgrade:'Upgrade_icon' };
 let allHeroes = [], viewHeroes = [], currentIdx = -1, allHeroNames = [], filteredHeroNames = [];
+let modalOpenedFromBarracks = false; // true, если модалка открыта из казармы  
 let sortDirection = 'desc';
 let classTalents = {};
 let talentDescriptions = [];
@@ -1502,6 +1503,7 @@ function openModal(idx) {
     if (!viewHeroes.length) return;
     currentIdx = idx; const hero = viewHeroes[currentIdx];
     currentMode = 'none'; currentHeroTalents = {};
+    modalOpenedFromBarracks = false; // модалка из галереи
     fillModal(hero);
     document.getElementById('modal').classList.add('show');
     document.body.style.overflow = 'hidden';
@@ -1531,10 +1533,31 @@ function fillModal(hero) {
     if (li) { const el=document.getElementById('leftBtnIcon'); if(el){ el.src=li; el.style.cssText=ns; } }
     if (ri) { const el=document.getElementById('rightBtnIcon'); if(el){ el.src=ri; el.style.cssText=ns; } }
     if (ci) { const el=document.getElementById('closeBtnIcon'); if(el){ el.src=ci; el.style.cssText=ns; } }
-    renderMetaRow(hero);
+        renderMetaRow(hero);
     const calc = calculateStatsWithSelections(hero, {}, 'none');
     renderStatsRow(hero, calc);
     renderInfoRow(hero);
+    // Кнопка «Изменить прокачку» — только если модалка открыта из казармы
+    const statsRow = document.getElementById('heroStatsRow');
+    if (statsRow) {
+        const oldBtn = document.getElementById('modalEditBarracksBtn');
+        if (oldBtn) oldBtn.remove(); // убираем старую кнопку (если была)
+        if (modalOpenedFromBarracks) {
+            const barracksRecord = barracksData.find(x => String(x.hero_id) === String(hero[HERO_FIELDS.id]));
+            if (barracksRecord) {
+                const btn = document.createElement('button');
+                btn.id = 'modalEditBarracksBtn';
+                btn.className = 'btn';
+                btn.textContent = 'Изменить прокачку';
+                btn.style.marginLeft = '8px';
+                btn.addEventListener('click', () => {
+                    closeModal();
+                    openEditBarracksModal(barracksRecord.id);
+                });
+                statsRow.appendChild(btn);
+            }
+        }
+    }
     const tc = document.getElementById('modalTags');
     if (hero._tags && hero._tags.length) {
         tc.innerHTML = hero._tags.map(t => { const cl=getTagClass(t); return '<span class="tag '+cl+'" data-tag="'+t+'">#'+t+'</span>'; }).join('');
@@ -1550,7 +1573,13 @@ function fillModal(hero) {
     const sel = document.getElementById('talentModeSelect'); if (sel) { sel.value='none'; sel.removeEventListener('change', updateMainModalStats); sel.addEventListener('change', updateMainModalStats); }
     const tb = document.getElementById('openTreeBtn'); if (tb) { tb.removeEventListener('click', openTreePanel); tb.addEventListener('click', openTreePanel); }
 }
-function closeModal() { document.getElementById('modal').classList.remove('show'); document.body.style.overflow=''; currentIdx=-1; closeTreePanel(); }
+function closeModal() {
+    document.getElementById('modal').classList.remove('show');
+    document.body.style.overflow='';
+    currentIdx=-1;
+    modalOpenedFromBarracks = false;
+    closeTreePanel();
+}
 function go(delta) { if(currentIdx<0||!viewHeroes.length) return; currentIdx=(currentIdx+delta+viewHeroes.length)%viewHeroes.length; openModal(currentIdx); }
 
 // ===== SUPABASE INIT =====
@@ -1782,7 +1811,25 @@ function renderBarracksStats(hero, b) {
 function openBarracksHeroModal(barracksId) {
     const b = barracksData.find(x => x.id === barracksId); if(!b) return;
     const hero = getBarracksHeroRecord(b); if(!hero) return;
-    showBarracksHeroInfo(hero, b);
+    // Открываем полноценную модалку героя (как в галерее).
+    // viewHeroes = список героев казармы (для навигации ←/→),
+    // currentIdx = индекс этого героя в списке.
+    const barracksHeroes = barracksData.map(x => getBarracksHeroRecord(x)).filter(Boolean);
+    // Убираем дубли (если один герой в казарме несколько раз — оставляем один)
+    const uniqueHeroes = [];
+    const seen = new Set();
+    for (const h of barracksHeroes) {
+        if (!seen.has(h[HERO_FIELDS.id])) { seen.add(h[HERO_FIELDS.id]); uniqueHeroes.push(h); }
+    }
+    viewHeroes = uniqueHeroes;
+    currentIdx = viewHeroes.findIndex(h => String(h[HERO_FIELDS.id]) === String(hero[HERO_FIELDS.id]));
+    if (currentIdx < 0) { viewHeroes = [hero]; currentIdx = 0; }
+        currentMode = 'none'; currentHeroTalents = {};
+    modalOpenedFromBarracks = true; // модалка из казармы
+    fillModal(hero);
+    document.getElementById('modal').classList.add('show');
+    document.body.style.overflow = 'hidden';
+    closeTreePanel();
 }
 function showBarracksHeroInfo(hero, b) {
     let modal = document.getElementById('barracksHeroModal');
