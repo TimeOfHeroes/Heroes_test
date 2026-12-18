@@ -723,15 +723,18 @@ header { position:sticky; top:0; z-index:100; background:var(--header-bg); color
 
 <!-- ===== ЛИЧНЫЙ КАБИНЕТ ===== -->
 <div id="cabinet" class="cabinet" style="display:none;">
-    <div class="cabinet-header">
-                     <div class="cabinet-user">
+   <div class="cabinet-header">
+                 <div class="cabinet-user" style="display:none;">
             <span id="cabinetEmail"></span>
+
             <button id="changeLoginBtn" class="btn btn-white" title="Сменить логин">✎</button>
             <button id="logoutBtn" class="btn btn-white">Выйти</button>
-            <button id="closeCabinetBtn" class="btn">← В галерею</button>        </div>
+                       <button id="closeCabinetBtn" class="btn">← В галерею</button>
+        </div>
     </div>
-   <div class="cabinet-user" style="display:none;">
+    <div id="cabinetBarracks" class="cabinet-panel active">
         <div class="cabinet-toolbar">
+
             <input id="barracksSearch" type="search" placeholder="Поиск по казарме" class="cabinet-search">
             <button id="barracksFiltersBtn" class="btn">Фильтры</button>
             <button id="addHeroToBarracksBtn" class="btn primary">+ Добавить героя</button>
