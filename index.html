@@ -593,9 +593,56 @@ header { position:sticky; top:0; z-index:100; background:var(--header-bg); color
     #slotPickerModal .slot-picker-item .sp-name { font-size: 15px; }
     #slotPickerModal .slot-picker-item .sp-meta { font-size: 13px; }
 }
+  #topnav { position:sticky; top:0; z-index:90; background:var(--header-bg); border-bottom:1px solid var(--border-color); }
+.topnav-inner { max-width:1400px; margin:0 auto; padding:0 16px; height:48px; display:flex; align-items:center; justify-content:space-between; gap:12px; }
+.topnav-tabs { display:flex; gap:4px; }
+.topnav-tab { padding:8px 16px; font-size:14px; font-weight:600; border:none; border-bottom:2px solid transparent; background:none; color:var(--text-color); cursor:pointer; }
+.topnav-tab.active { color:var(--accent-color); border-bottom-color:var(--accent-color); }
+.topnav-tab.dimmed { opacity:.35; }
+.topnav-user { display:flex; align-items:center; gap:10px; font-size:13px; }
+.topnav-menu-wrap { position:relative; }
+.topnav-menu { position:absolute; right:0; top:calc(100% + 6px); background:var(--card-bg); border:1px solid var(--border-color); border-radius:8px; box-shadow:0 8px 24px rgba(0,0,0,.15); display:none; flex-direction:column; min-width:160px; z-index:95; overflow:hidden; }
+.topnav-menu.show { display:flex; }
+.topnav-menu button { padding:10px 14px; border:none; background:none; text-align:left; font-size:13px; cursor:pointer; color:var(--text-color); }
+.topnav-menu button:hover { background:var(--secondary-color); }
+
   </style>
 </head>
 <body>
+ <nav id="topnav">
+  <div class="topnav-inner">
+    <div class="topnav-tabs">
+      <button class="topnav-tab active" data-ttab="gallery">Галерея</button>
+      <button class="topnav-tab dimmed" data-ttab="barracks">Казарма</button>
+      <button class="topnav-tab dimmed" data-ttab="events">Составы</button>
+    </div>
+    <div class="topnav-user">
+      <span id="topnavLogin">Гость</span>
+      <div class="topnav-menu-wrap">
+        <button id="topnavMenuBtn" class="btn btn-white" title="Меню">⋮</button>
+        <div id="topnavMenu" class="topnav-menu">
+          <button id="tnLogin">Войти</button>
+          <button id="tnChangeLogin">Сменить логин</button>
+          <button id="tnLogout">Выйти</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</nav>
+
+<!-- Всплывашка для гостя -->
+<div id="guestModal" class="auth-modal">
+  <div class="auth-dialog" style="max-width:360px;">
+    <button id="guestModalClose" class="auth-close">×</button>
+    <h3 style="margin:0 0 8px;">Нужна регистрация</h3>
+    <p style="margin:0 0 16px; font-size:14px;">Казарма и составы доступны после входа или регистрации.</p>
+    <div style="display:flex; gap:8px;">
+      <button id="guestLoginBtn" class="auth-submit" style="flex:1; margin-top:0;">Войти</button>
+      <button id="guestRegisterBtn" class="btn" style="flex:1;">Регистрация</button>
+    </div>
+  </div>
+</div>
+ 
 <header>
 <div class="container">
 <div class="top-bar">
@@ -677,17 +724,13 @@ header { position:sticky; top:0; z-index:100; background:var(--header-bg); color
 <!-- ===== ЛИЧНЫЙ КАБИНЕТ ===== -->
 <div id="cabinet" class="cabinet" style="display:none;">
     <div class="cabinet-header">
-        <div class="cabinet-tabs">
-            <button class="cabinet-tab active" data-ctab="barracks">Казарма</button>
-            <button class="cabinet-tab" data-ctab="events">Составы</button>
-        </div>
-               <div class="cabinet-user">
+                     <div class="cabinet-user">
             <span id="cabinetEmail"></span>
             <button id="changeLoginBtn" class="btn btn-white" title="Сменить логин">✎</button>
             <button id="logoutBtn" class="btn btn-white">Выйти</button>
             <button id="closeCabinetBtn" class="btn">← В галерею</button>        </div>
     </div>
-    <div id="cabinetBarracks" class="cabinet-panel active">
+   <div class="cabinet-user" style="display:none;">
         <div class="cabinet-toolbar">
             <input id="barracksSearch" type="search" placeholder="Поиск по казарме" class="cabinet-search">
             <button id="barracksFiltersBtn" class="btn">Фильтры</button>
@@ -704,10 +747,14 @@ header { position:sticky; top:0; z-index:100; background:var(--header-bg); color
         <div id="eventsList" class="events-list"></div>
         <div id="eventsEmpty" class="cabinet-empty" style="display:none;">Пока нет составов. Нажмите «Создать состав».</div>
       <div id="eventView" style="display:none;">
-   <div class="event-view-header">
-    <button id="backToEventsBtn" class="btn">← К списку составов</button>
-    <h3 id="eventViewTitle" style="margin:0;"></h3>
+ <div class="event-view-header">
+    <h3 id="eventViewTitle" style="margin:0; flex:1;"></h3>
+    <div id="eventNav" style="display:flex; gap:6px;">
+        <button id="prevEventBtn" class="btn btn-white" title="Предыдущий состав">‹</button>
+        <button id="nextEventBtn" class="btn btn-white" title="Следующий состав">›</button>
+    </div>
 </div>
+
 
 
                        <div class="cabinet-toolbar">
@@ -1623,6 +1670,7 @@ function updateAuthButton() {
         btn.classList.remove('logged-in');
         btn.title = 'Войти';
     }
+   updateTopnavUser();
 }
 function initAuthButton() {
     const btn = document.getElementById('authBtn'); if (!btn) return;
@@ -1707,6 +1755,7 @@ function initAuthForms() {
            if (supabaseClient) supabaseClient.auth.onAuthStateChange(async (event, session) => {
         currentUser = session ? session.user : null;
         updateAuthButton();
+        updateTopnavUser();
         if (currentUser) {
             await loadBarracksForCounters();
         } else {
@@ -1738,12 +1787,8 @@ function openCabinet() {
     loadEvents();
     switchCabinetTab('barracks');
 }
-function closeCabinet() {
-    document.getElementById('cabinet').style.display = 'none';
-    document.querySelector('.wrap').style.display = '';
-    document.querySelector('header').style.display = '';
-    document.body.style.overflow = '';
-}
+function closeCabinet() { switchTopTab('gallery'); }
+
 function switchCabinetTab(tab) {
     document.querySelectorAll('.cabinet-tab').forEach(t => t.classList.toggle('active', t.dataset.ctab === tab));
     document.getElementById('cabinetBarracks').classList.toggle('active', tab === 'barracks');
@@ -2275,6 +2320,60 @@ function initCabinet() {
         document.getElementById('changeLoginModal').classList.remove('show');
     });
 }
+// ===== ОБЩАЯ ШАПКА =====
+let currentTopTab = 'gallery';
+function switchTopTab(tab) {
+    if (tab !== 'gallery' && !currentUser) {
+        document.getElementById('guestModal').classList.add('show');
+        return;
+    }
+    currentTopTab = tab;
+    document.querySelectorAll('.topnav-tab').forEach(t => t.classList.toggle('active', t.dataset.ttab === tab));
+    if (tab === 'gallery') {
+        document.getElementById('cabinet').style.display = 'none';
+        document.querySelector('.wrap').style.display = '';
+        document.querySelector('header').style.display = '';
+    } else {
+        document.querySelector('.wrap').style.display = 'none';
+        document.querySelector('header').style.display = 'none';
+        document.getElementById('cabinet').style.display = 'block';
+        switchCabinetTab(tab);
+        if (tab === 'barracks') loadBarracks(); else loadEvents();
+    }
+}
+function updateTopnavUser() {
+    const loginEl = document.getElementById('topnavLogin');
+    document.querySelectorAll('.topnav-tab').forEach(t => t.classList.toggle('dimmed', t.dataset.ttab !== 'gallery' && !currentUser));
+    if (currentUser) {
+        const login = currentUser.user_metadata && currentUser.user_metadata.login;
+        loginEl.textContent = login || currentUser.email || 'Пользователь';
+        document.getElementById('tnLogin').style.display = 'none';
+        document.getElementById('tnChangeLogin').style.display = '';
+        document.getElementById('tnLogout').style.display = '';
+    } else {
+        loginEl.textContent = 'Гость';
+        document.getElementById('tnLogin').style.display = '';
+        document.getElementById('tnChangeLogin').style.display = 'none';
+        document.getElementById('tnLogout').style.display = 'none';
+    }
+}
+function initTopnav() {
+    document.querySelectorAll('.topnav-tab').forEach(t => t.addEventListener('click', () => switchTopTab(t.dataset.ttab)));
+    const menu = document.getElementById('topnavMenu');
+    document.getElementById('topnavMenuBtn').addEventListener('click', (e) => { e.stopPropagation(); menu.classList.toggle('show'); });
+    document.addEventListener('click', () => menu.classList.remove('show'));
+    document.getElementById('tnLogin').addEventListener('click', () => { menu.classList.remove('show'); openAuthModal('login'); });
+    // Переиспользуем существующие обработчики кабинета
+    document.getElementById('tnChangeLogin').addEventListener('click', () => { menu.classList.remove('show'); document.getElementById('changeLoginBtn').click(); });
+    document.getElementById('tnLogout').addEventListener('click', () => { menu.classList.remove('show'); document.getElementById('logoutBtn').click(); });
+    document.getElementById('guestModalClose').addEventListener('click', () => document.getElementById('guestModal').classList.remove('show'));
+    document.getElementById('guestLoginBtn').addEventListener('click', () => { document.getElementById('guestModal').classList.remove('show'); openAuthModal('login'); });
+    document.getElementById('guestRegisterBtn').addEventListener('click', () => { document.getElementById('guestModal').classList.remove('show'); openAuthModal('register'); });
+    updateTopnavUser();
+}
+initTopnav();
+
+  
 function initBarracksFilters() {
     document.getElementById('barracksFiltersBtn').addEventListener('click', () => {
         _filterContext = 'barracks';
@@ -2537,6 +2636,8 @@ function renderEventView() {
             await loadEventTeams();
         });
     });
+  const navWrap = document.getElementById('eventNav');
+if (navWrap) navWrap.style.display = eventsData.length > 1 ? '' : 'none';
 }
 
 function escapeHtml(s) {
@@ -2745,7 +2846,9 @@ async function placeHeroInSlot(userHeroId) {
     await loadEventTeams(); renderEventView();
 }
 function initEventView() {
-       document.getElementById('backToEventsBtn').addEventListener('click', closeEvent);
+      document.getElementById('prevEventBtn').addEventListener('click', () => switchEvent(-1));
+document.getElementById('nextEventBtn').addEventListener('click', () => switchEvent(1));
+
 
 
        document.getElementById('addTeamBtn').addEventListener('click', () => {
@@ -2767,6 +2870,12 @@ function initEventView() {
     });
     document.getElementById('slotPickerClose').addEventListener('click', () => { document.getElementById('slotPickerModal').classList.remove('show'); slotPickerTarget = null; });
     
+}
+function switchEvent(dir) {
+    if (!currentEventId || eventsData.length < 2) return;
+    const idx = eventsData.findIndex(e => e.id === currentEventId);
+    const next = eventsData[(idx + dir + eventsData.length) % eventsData.length];
+    openEvent(next.id);
 }
 
 // ===== RENDERCARDS (новая версия с кнопкой +) =====
