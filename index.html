@@ -2333,14 +2333,13 @@ function switchTopTab(tab) {
         document.getElementById('cabinet').style.display = 'none';
         document.querySelector('.wrap').style.display = '';
         document.querySelector('header').style.display = '';
+        document.body.style.overflow = '';
     } else {
-        document.querySelector('.wrap').style.display = 'none';
-        document.querySelector('header').style.display = 'none';
-        document.getElementById('cabinet').style.display = 'block';
+        openCabinet();
         switchCabinetTab(tab);
-        if (tab === 'barracks') loadBarracks(); else loadEvents();
     }
 }
+
 function updateTopnavUser() {
     const loginEl = document.getElementById('topnavLogin');
     document.querySelectorAll('.topnav-tab').forEach(t => t.classList.toggle('dimmed', t.dataset.ttab !== 'gallery' && !currentUser));
