@@ -498,7 +498,7 @@ header { position:sticky; top:0; z-index:100; background:var(--header-bg); color
 .event-item:hover { background:var(--secondary-color); }
 .event-item .ev-name { font-weight:600; font-size:15px; }
 .event-view-header { display:flex; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:12px; }
-.event-view-header h3 { flex:1; }
+.event-view-header h3 { cursor:pointer; }
 .event-subtabs { display:flex; gap:4px; border-bottom:1px solid var(--border-color); margin-bottom:16px; }
 .event-subtab { padding:8px 16px; font-size:14px; font-weight:600; border:none; border-bottom:2px solid transparent; background:none; color:var(--text-color); opacity:0.6; cursor:pointer; }
 .event-subtab.active { opacity:1; border-bottom-color:#227BBC; color:#227BBC; }
@@ -704,12 +704,11 @@ header { position:sticky; top:0; z-index:100; background:var(--header-bg); color
         </div>
         <div id="eventsList" class="events-list"></div>
         <div id="eventsEmpty" class="cabinet-empty" style="display:none;">Пока нет составов. Нажмите «Создать состав».</div>
-        <div id="eventView" style="display:none;">
-            <div class="event-view-header">
-                <button id="backToEventsBtn" class="btn">← К списку составов</button>
-                <h3 id="eventViewTitle" style="margin:0;"></h3>
-                <button id="deleteEventBtn" class="btn btn-white">Удалить состав</button>
-            </div>
+      <div id="eventView" style="display:none;">
+    <div class="event-view-header">
+        <h3 id="eventViewTitle" style="margin:0; cursor:pointer;" title="Нажмите, чтобы вернуться к списку составов"></h3>
+    </div>
+
                        <div class="cabinet-toolbar">
                 <button id="addTeamBtn" class="btn primary">+ Добавить команду</button>
                 <button id="addDefenseBtn" class="btn">+ Добавить КО</button>
@@ -2745,14 +2744,8 @@ async function placeHeroInSlot(userHeroId) {
     await loadEventTeams(); renderEventView();
 }
 function initEventView() {
-    document.getElementById('backToEventsBtn').addEventListener('click', closeEvent);
-    document.getElementById('deleteEventBtn').addEventListener('click', async () => {
-        if (!currentEventId) return;
-        if (!confirm('Удалить состав со всеми командами?')) return;
-        const { error } = await supabaseClient.from('user_events').delete().eq('id', currentEventId);
-        if (error) { alert(error.message); return; }
-        eventsData = eventsData.filter(e => e.id !== currentEventId); closeEvent();
-    });
+       document.getElementById('eventViewTitle').addEventListener('click', closeEvent);
+
        document.getElementById('addTeamBtn').addEventListener('click', () => {
         // Считаем количество обычных команд (уникальные team_index из БД + черновики),
         // а не максимальный номер. Иначе команда №20 блокирует создание после удаления остальных.
