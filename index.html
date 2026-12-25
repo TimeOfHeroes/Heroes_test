@@ -1587,6 +1587,16 @@ function applyFilters() {
 }
 function openModal(idx) {
     if (!viewHeroes.length) return;
+    // Листание внутри модалки, открытой из казармы: остаёмся в контексте записи,
+    // иначе сбрасывается modalOpenedFromBarracks и слетает кнопка «Изменить прокачку»
+    if (modalOpenedFromBarracks) {
+        const rec = barracksData[idx];
+        const hero = viewHeroes[idx];
+        if (rec && hero && String(rec.hero_id) === String(hero[HERO_FIELDS.id])) {
+            openBarracksHeroModal(rec.id);
+            return;
+        }
+    }
     currentIdx = idx; const hero = viewHeroes[currentIdx];
     currentMode = 'none'; currentHeroTalents = {};
     modalOpenedFromBarracks = false; // модалка из галереи
@@ -1595,6 +1605,7 @@ function openModal(idx) {
     document.body.style.overflow = 'hidden';
     closeTreePanel();
 }
+
 function fillModal(hero) {
     let img = fileCellToUrl(hero[HERO_FIELDS.image]); let oi = img ? getOptimizedImageUrl(img) : ''; let src = oi || img;
     document.getElementById('mImg').src = src || '';
@@ -1943,11 +1954,12 @@ function openBarracksHeroModal(barracksId) {
     if (currentIdx < 0) { viewHeroes = [hero]; currentIdx = 0; }
     currentHeroTalents = b.talent_selections || {};
     currentMode = Object.keys(currentHeroTalents).length ? 'manual' : 'none';
-      modalOpenedFromBarracks = true;
-    fillModal(hero);
-    // Запомнить id ЗАПИСИ, на которую кликнули, чтобы кнопка «Изменить прокачку» открывала ЭТУ запись, а не первую по hero_id
+            modalOpenedFromBarracks = true;
+    // id записи кладём ДО fillModal: кнопка «Изменить прокачку» строится внутри fillModal
+    // и уже должна видеть верный id, иначе срабатывает запасной find по hero_id (первый дубль)
     const modalEl = document.getElementById('modal');
     if (modalEl) modalEl.dataset.barracksRecordId = String(b.id);
+    fillModal(hero);
     document.getElementById('modal').classList.add('show');
     document.body.style.overflow = 'hidden';
     closeTreePanel();
