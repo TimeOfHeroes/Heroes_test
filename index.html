@@ -1913,7 +1913,7 @@ function renderBarracks() {
             <div class="bc-extra">Навык: <b>${b.skill_level}</b></div>
             <div class="bc-actions"><button class="btn" data-action="edit" onclick="openEditBarracksModal(${b.id})">Изменить</button><button class="btn" data-action="delete" onclick="deleteBarracksRecord(${b.id})">Удалить</button></div>
         </div>`;
-    }).join('');
+        }).join('');
     list.querySelectorAll('.barracks-card').forEach(card => {
     const id = card.dataset.id;
     card.querySelector('.bc-thumb').addEventListener('click', () => openBarracksHeroModal(id));
