@@ -193,7 +193,7 @@ header { position:sticky; top:0; z-index:100; background:var(--header-bg); color
 .info-btn:hover { background:var(--secondary-color); }
   @media (max-width: 768px) {
   .top-bar { grid-template-columns:1fr; grid-template-rows:auto auto auto; gap:6px 8px; padding:8px 0; }
-  .brand { grid-column:1; grid-row:1; min-width:0; text-align:left; flex:none; }
+  .brand { grid-column:1; grid-row:1; min-width:0; min-height:32px; text-align:left; flex:none; }
   .brand h1 { font-size:20px; }
   .info-btn-wrapper { grid-column:1; grid-row:1; justify-self:end; flex:none; width:auto; }
   .info-btn-wrapper .info-btn { width:32px; height:32px; font-size:14px; }
@@ -202,7 +202,7 @@ header { position:sticky; top:0; z-index:100; background:var(--header-bg); color
   .search-wrapper input { height:32px; font-size:14px; padding:6px 10px; }
   .hero-select-wrapper { width:100%; flex:none; }
   .hero-select-btn { width:100%; text-align:center; font-size:13px; height:32px; }
-  .filter-buttons { grid-column:1; grid-row:3; justify-content:flex-start; flex:none; width:auto; gap:4px; }
+  .filter-buttons { grid-column:1; grid-row:3; justify-content:flex-start; flex:none; width:100%; gap:4px; flex-wrap:wrap; }
   .filter-buttons .btn { font-size:12px; padding:4px 10px; height:28px; }
   .sort-group { grid-column:1; grid-row:4; justify-content:flex-end; flex:none; width:auto; gap:4px; }
   .sort-btn { width:28px; height:28px; font-size:12px; }
@@ -634,10 +634,10 @@ header { position:sticky; top:0; z-index:100; background:var(--header-bg); color
     padding-bottom: calc(env(safe-area-inset-bottom, 16px) + 12px);
   }
 }
-  .filters.show {
-  top: var(--hdrH);
-  height: calc(100vh - var(--hdrH));
-  height: calc(100dvh - var(--hdrH));
+.filters.show {
+  top: 0;
+  height: 100vh;
+  height: 100dvh;
 }
 .filters.show .panel {
   padding-top: 0 !important;
