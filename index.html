@@ -706,12 +706,14 @@ header { position:sticky; top:48px; z-index:100; background:var(--header-bg); co
     <div class="sort-group">
         <button id="sortBtn" class="sort-btn desc" data-tooltip="Сортировка по убыванию"></button>
         <div class="sort-select-wrapper">
-            <select id="sortSelect">
-                <option value="Герой">Имя</option>
-                <option value="Атака">Атака</option>
-                <option value="Защита">Защита</option>
-                <option value="Жизни">Здоровье</option>
-            </select>
+           <select id="sortSelect">
+    <option value="Герой">Имя</option>
+    <option value="Сила">Сила</option>
+    <option value="Атака">Атака</option>
+    <option value="Защита">Защита</option>
+    <option value="Жизни">Здоровье</option>
+</select>
+
         </div>
     </div>
     <div class="info-btn-wrapper" style="display:flex; gap:6px; align-items:center;">
@@ -771,10 +773,23 @@ header { position:sticky; top:48px; z-index:100; background:var(--header-bg); co
     <div id="cabinetBarracks" class="cabinet-panel active">
         <div class="cabinet-toolbar">
 
-            <input id="barracksSearch" type="search" placeholder="Поиск по казарме" class="cabinet-search">
-            <button id="barracksFiltersBtn" class="btn">Фильтры</button>
-            <button id="addHeroToBarracksBtn" class="btn primary">+ Добавить героя</button>
+    <input id="barracksSearch" type="search" placeholder="Поиск по казарме" class="cabinet-search">
+    <button id="barracksFiltersBtn" class="btn">Фильтры</button>
+    <div class="sort-group">
+        <button id="barracksSortBtn" class="sort-btn desc" data-tooltip="Сортировка по убыванию"></button>
+        <div class="sort-select-wrapper">
+            <select id="barracksSortSelect">
+                <option value="Герой">Имя</option>
+                <option value="Сила">Сила</option>
+                <option value="Атака">Атака</option>
+                <option value="Защита">Защита</option>
+                <option value="Жизни">Жизни</option>
+            </select>
         </div>
+    </div>
+    <button id="addHeroToBarracksBtn" class="btn primary">+ Добавить героя</button>
+</div>
+
         <div id="barracksCount" style="font-size:13px; opacity:0.7; margin-bottom:12px;"></div>
         <div id="barracksList" class="barracks-list"></div>
         <div id="barracksEmpty" class="cabinet-empty" style="display:none;">В казарме пока нет героев. Нажмите «Добавить героя».</div>
@@ -1441,7 +1456,10 @@ function renderTalentTree(hero, selections, mode, tableElOverride) {
 }
 function renderStatsRow(hero, calc) {
     const row = document.getElementById('heroStatsRow'); if (!row) return;
-    let html = '<span class="stat-item"><span class="icon-sword icon-sword-lg"></span> '+calc.attack+'</span>';
+      const pw = toNum(hero[HERO_FIELDS.power]);
+    let html = '<span class="stat-item">'+(pw!=null?('Сила: '+pw):'')+'</span>';
+    html += '<span class="stat-item"><span class="icon-sword icon-sword-lg"></span> '+calc.attack+'</span>';
+
     html += '<span class="stat-item"><span class="icon-shield"></span> '+calc.defense+'</span>';
     html += '<span class="stat-item"><span class="icon-health"></span> '+calc.hp+'</span>';
     html += '<div class="talent-controls"><div class="select-wrapper"><select id="talentModeSelect"><option value="none">Без талантов</option><option value="manual">Ручной выбор</option><option value="attack">Таланты в атаку</option><option value="defense">Таланты в защиту</option></select><div class="arrow"><svg viewBox="0 0 24 24"><path d="M7 10l5 5 5-5z"/></svg></div></div>';
@@ -1463,6 +1481,8 @@ function renderMetaRow(hero) {
 }
 function renderCardStats(hero) {
     let html = '';
+    const pw = toNum(hero[HERO_FIELDS.power]);
+    html += '<span class="pill" title="Сила">'+(pw!=null?('Сила: '+pw):'')+'</span>';
     html += '<span class="pill"><span class="icon-sword"></span> '+hero[HERO_FIELDS.attack]+'</span>';
     html += '<span class="pill"><span class="icon-shield"></span> '+hero[HERO_FIELDS.defense]+'</span>';
     html += '<span class="pill"><span class="icon-health"></span> '+hero[HERO_FIELDS.hp]+'</span>';
@@ -1866,7 +1886,17 @@ async function loadBarracks() {
             b.talent_selections = {};
         }
     }
-});;
+});
+      // Одноразовая дозапись силы для старых записей без power
+    const missingPower = barracksData.filter(b => b.power == null || b.power === '');
+    if (missingPower.length) {
+        await Promise.all(missingPower.map(b => {
+            const h = allHeroesById[b.hero_id];
+            const p = h ? (toNum(h[HERO_FIELDS.power])||0) : 0;
+            b.power = p;
+            return supabaseClient.from('user_heroes').update({ power: p }).eq('id', b.id);
+        }));
+    };
     renderBarracks();
     refreshMainCounters();
 }
@@ -1903,8 +1933,15 @@ function renderBarracks() {
         if (barracksSort.field==='Герой') { av=ha[HERO_FIELDS.name]; bv=hb[HERO_FIELDS.name]; }
         else if (barracksSort.field==='Атака') { av=toNum(ha[HERO_FIELDS.attack]); bv=toNum(hb[HERO_FIELDS.attack]); }
         else if (barracksSort.field==='Защита') { av=toNum(ha[HERO_FIELDS.defense]); bv=toNum(hb[HERO_FIELDS.defense]); }
-        else if (barracksSort.field==='Жизни') { av=toNum(ha[HERO_FIELDS.hp]); bv=toNum(hb[HERO_FIELDS.hp]); }
+                else if (barracksSort.field==='Жизни') { av=toNum(ha[HERO_FIELDS.hp]); bv=toNum(hb[HERO_FIELDS.hp]); }
+        else if (barracksSort.field==='Сила') {
+            // Сила записи: сохранённая в БД, а если её нет — базовая из CSV
+            av = (a.power!=null && a.power!=='') ? toNum(a.power) : toNum(ha[HERO_FIELDS.power]);
+            bv = (b.power!=null && b.power!=='') ? toNum(b.power) : toNum(hb[HERO_FIELDS.power]);
+            if (av==null) av=-1; if (bv==null) bv=-1;
+        }
         else { av=ha[HERO_FIELDS.name]; bv=hb[HERO_FIELDS.name]; }
+
         let cmp = (typeof av==='number'&&typeof bv==='number') ? av-bv : String(av||'').localeCompare(String(bv||''),'ru',{numeric:true});
         return barracksSort.dir==='asc'?cmp:-cmp;
     });
@@ -1937,10 +1974,13 @@ function renderBarracksStats(hero, b) {
         const mode = b.talent_selections && Object.keys(b.talent_selections).length ? 'manual' : 'none';
         calc = calculateStatsWithSelections(hero, b.talent_selections || {}, mode);
     } catch(e) { calc = { attack:toNum(hero[HERO_FIELDS.attack])||0, defense:toNum(hero[HERO_FIELDS.defense])||0, hp:toNum(hero[HERO_FIELDS.hp])||0 }; }
-    return `<span class="bc-pill"><span class="icon-sword"></span> ${calc.attack}</span>` +
+       const pw = (b.power!=null && b.power!=='') ? b.power : toNum(hero[HERO_FIELDS.power]);
+    return `<span class="bc-pill" title="Сила">${pw!=null?('Сила: '+pw):''}</span>` +
+           `<span class="bc-pill"><span class="icon-sword"></span> ${calc.attack}</span>` +
            `<span class="bc-pill"><span class="icon-shield"></span> ${calc.defense}</span>` +
            `<span class="bc-pill"><span class="icon-health"></span> ${calc.hp}</span>`;
 }
+
 function openBarracksHeroModal(barracksId) {
     const b = barracksData.find(x => String(x.id) === String(barracksId)); if(!b) return;
     const hero = getBarracksHeroRecord(b); if(!hero) return;
@@ -1983,7 +2023,8 @@ function showBarracksHeroInfo(hero, b) {
             <div>
                 <h2 style="margin:0 0 8px;">${hero[HERO_FIELDS.name]}</h2>
                 <div style="font-size:13px;opacity:0.8;margin-bottom:8px;">${hero[HERO_FIELDS.element]} • ${b.star_level}/${maxStars}★ • ${hero[HERO_FIELDS.clazz]}</div>
-                <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:10px;"><span><span class="icon-sword"></span> ${calc.attack}</span><span><span class="icon-shield"></span> ${calc.defense}</span><span><span class="icon-health"></span> ${calc.hp}</span></div>
+                <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:10px;"><span>Сила: ${b.power!=null?b.power:(toNum(hero[HERO_FIELDS.power])||'—')}</span><span><span class="icon-sword"></span> ${calc.attack}</span><span><span class="icon-shield"></span> ${calc.defense}</span><span><span class="icon-health"></span> ${calc.hp}</span></div>
+
                <div style="font-size:13px;margin-bottom:6px;"><b>В казарме:</b> навык ${b.skill_level}, ${b.star_level}/${maxStars}★</div>
                 <div style="font-size:13px;margin-bottom:6px;"><b>Скорость маны:</b> ${hero[HERO_FIELDS.mana]||'—'} · <b>Цели:</b> ${hero[HERO_FIELDS.attackType]||'—'}</div>
                 <div style="font-size:13px;margin-bottom:6px;"><b>Призыв:</b> ${hero[HERO_FIELDS.summon]||'—'}</div>
@@ -2081,14 +2122,17 @@ function openEditBarracksModal(barracksId) {
 };
       document.getElementById('ebDuplicate').onclick = async () => {
         // Создаём копию записи с теми же параметрами, quantity = 1
-        const { data, error } = await supabaseClient.from('user_heroes').insert({
+                    const { data, error } = await supabaseClient.from('user_heroes').insert({
             user_id: currentUser.id,
             hero_id: b.hero_id,
             quantity: 1,
             star_level: b.star_level,
             skill_level: b.skill_level,
-            talent_selections: b.talent_selections || {}
+            talent_selections: b.talent_selections || {},
+            power: (b.power!=null && b.power!=='') ? b.power : (toNum(hero[HERO_FIELDS.power])||0)
         }).select().single();
+
+
         if (error) { document.getElementById('ebError').textContent = error.message; return; }
         barracksData.push(data);
         modal.classList.remove('show');
@@ -2345,8 +2389,22 @@ function initCabinet() {
         closeCabinet();
     });
     document.querySelectorAll('.cabinet-tab').forEach(tab => tab.addEventListener('click', () => switchCabinetTab(tab.dataset.ctab)));
-    document.getElementById('barracksSearch').addEventListener('input', renderBarracks);
+       document.getElementById('barracksSearch').addEventListener('input', renderBarracks);
+    // Сортировка казармы — как в галерее: селект поля + кнопка направления
+    const bss = document.getElementById('barracksSortSelect');
+    const bsb = document.getElementById('barracksSortBtn');
+    if (bss) { bss.value = barracksSort.field; bss.addEventListener('change', (e) => { barracksSort.field = e.target.value; renderBarracks(); }); }
+    if (bsb) {
+        bsb.className = 'sort-btn ' + barracksSort.dir;
+        bsb.addEventListener('click', () => {
+            barracksSort.dir = barracksSort.dir === 'desc' ? 'asc' : 'desc';
+            bsb.className = 'sort-btn ' + barracksSort.dir;
+            bsb.dataset.tooltip = barracksSort.dir === 'desc' ? 'Сортировка по убыванию' : 'Сортировка по возрастанию';
+            renderBarracks();
+        });
+    }
     initAddHeroModal();
+
     initBarracksFilters();
       const changeLoginBtn = document.getElementById('changeLoginBtn');
     if (changeLoginBtn) changeLoginBtn.addEventListener('click', () => {
