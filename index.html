@@ -1649,7 +1649,7 @@ function fillModal(hero) {
     // id записи казармы берём с модалки (его положил openBarracksHeroModal при клике на карточку),
     // а не find по hero_id — иначе у дублей героя всегда открывается первая запись.
     const modalEl = document.getElementById('modal');
-    const recId = modalEl && modalEl.dataset.barracksRecordId ? parseInt(modalEl.dataset.barracksRecordId) : null;
+        const recId = modalEl && modalEl.dataset.barracksRecordId ? String(modalEl.dataset.barracksRecordId) : null;
     const barracksRecord = recId != null
         ? barracksData.find(x => String(x.id) === String(recId))
         : barracksData.find(x => String(x.hero_id) === String(hero[HERO_FIELDS.id]));
@@ -1922,7 +1922,7 @@ function renderBarracks() {
             <div class="bc-meta-line"><span>${hero[HERO_FIELDS.element]}</span> • <span>${starsDisplay}</span> • <span>${hero[HERO_FIELDS.clazz]}</span></div>
             <div class="bc-stats-line">${renderBarracksStats(hero,b)}</div>
             <div class="bc-extra">Навык: <b>${b.skill_level}</b></div>
-            <div class="bc-actions"><button class="btn" data-action="edit" onclick="openEditBarracksModal(${b.id})">Изменить</button><button class="btn" data-action="delete" onclick="deleteBarracksRecord(${b.id})">Удалить</button></div>
+            <div class="bc-actions"><button class="btn" data-action="edit" onclick="openEditBarracksModal('${b.id}')">Изменить</button><button class="btn" data-action="delete" onclick="deleteBarracksRecord('${b.id}')">Удалить</button></div>
         </div>`;
         }).join('');
     list.querySelectorAll('.barracks-card').forEach(card => {
@@ -2060,7 +2060,7 @@ function openEditBarracksModal(barracksId) {
     modal.classList.add('show');
         document.getElementById('ebSave').onclick = async () => {
     const modalEl = document.getElementById('editBarracksModal');
-    const recId = modalEl && modalEl.dataset.barracksId ? parseInt(modalEl.dataset.barracksId) : null;
+        const recId = modalEl && modalEl.dataset.barracksId ? String(modalEl.dataset.barracksId) : null;
     if (recId == null) { document.getElementById('ebError').textContent = 'Не выбрана запись'; return; }
     const rec = barracksData.find(x => String(x.id) === String(recId));
     if (!rec) { document.getElementById('ebError').textContent = 'Запись не найдена'; return; }
