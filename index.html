@@ -2469,13 +2469,13 @@ function renderEventsList() {
     const list = document.getElementById('eventsList'), empty = document.getElementById('eventsEmpty');
     if (!eventsData.length) { list.innerHTML=''; empty.style.display='block'; return; }
     empty.style.display='none';
-    list.innerHTML = eventsData.(ev => `
-        <div class="event-item" data-id="${ev.id}" style="display:flex; align-items:center; gap:8px; justify-content:space-between;">
-            <span class="ev-name" style="flex:1; cursor:pointer;">${escapeHtml(ev.name)}</span>
-            <span style="font-size:12px; opacity:0.6; white-space:nowrap;">${ev._teamCount||0} ком.</span>
-            <button class="btn" data-action="edit-event" data-id="${ev.id}" title="Переименовать">Редактировать</button>
-        </div>
-    `).join('');
+   list.innerHTML = eventsData.map(ev => `
+    <div class="event-item" data-id="${ev.id}" style="display:flex; align-items:center; gap:8px; justify-content:space-between;">
+        <span class="ev-name" style="flex:1; cursor:pointer;">${escapeHtml(ev.name)}</span>
+        <span style="font-size:12px; opacity:0.6; white-space:nowrap;">${ev._teamCount||0} ком.</span>
+        <button class="btn" data-action="edit-event" data-id="${ev.id}" title="Переименовать">Редактировать</button>
+    </div>
+`).join('');
     // Клик по имени — открыть состав
     list.querySelectorAll('.ev-name').forEach(el => {
         el.addEventListener('click', () => {
@@ -2620,7 +2620,7 @@ function renderEventView() {
     const normal = {};
     eventTeamsData.filter(t => !t.is_defense).forEach(t => { if(!normal[t.team_index]) normal[t.team_index]=[]; normal[t.team_index].push(t); });
     draftTeams.filter(i => i !== 'defense').forEach(idx => { if(!normal[idx]) normal[idx]=[]; });
-    const indexes = Object.keys(normal).map(Number).sort((a,b)=>a-b);
+   const indexes = Object.keys(normal).map(Number).sort((a,b)=>a-b);
 
     const list = document.getElementById('teamsList'), empty = document.getElementById('teamsEmpty');
     const total = indexes.length + (hasDefense ? 1 : 0);
