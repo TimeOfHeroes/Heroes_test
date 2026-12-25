@@ -605,7 +605,31 @@ header { position:sticky; top:0; z-index:100; background:var(--header-bg); color
 .topnav-menu.show { display:flex; }
 .topnav-menu button { padding:10px 14px; border:none; background:none; text-align:left; font-size:13px; cursor:pointer; color:var(--text-color); }
 .topnav-menu button:hover { background:var(--secondary-color); }
-
+#barracksTalentModal .dialog {
+  height: 85vh;
+  max-height: 85vh;
+}
+#barracksTalentModal .dialog > div:last-child {
+  position: sticky;
+  bottom: 0;
+  background: var(--card-bg);
+  padding: 12px 20px;
+  border-top: 1px solid var(--border-color);
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+  z-index: 5;
+}
+@media (max-width: 480px) {
+  #barracksTalentModal .dialog {
+    height: 100vh;
+    max-height: 100vh;
+    border-radius: 0;
+  }
+  #barracksTalentModal .dialog > div:last-child {
+    padding-bottom: calc(env(safe-area-inset-bottom, 16px) + 12px);
+  }
+}
   </style>
 </head>
 <body>
@@ -2438,7 +2462,6 @@ function renderEventsList() {
             <span class="ev-name" style="flex:1; cursor:pointer;">${escapeHtml(ev.name)}</span>
             <span style="font-size:12px; opacity:0.6; white-space:nowrap;">${ev._teamCount||0} ком.</span>
             <button class="btn" data-action="edit-event" data-id="${ev.id}" title="Переименовать">Редактировать</button>
-            <button class="btn btn-white" data-action="delete-event" data-id="${ev.id}" title="Удалить состав">Удалить</button>
         </div>
     `).join('');
     // Клик по имени — открыть состав
@@ -2599,11 +2622,10 @@ function renderEventView() {
     if (hasDefense) {
         const defTeamId = defCells.length ? defCells[0].id : null;
         const defComment = defCells.length && defCells[0].comment ? escapeHtml(defCells[0].comment) : '';
-        html += `<div class="team-card" data-team-index="defense" style="border:2px solid #e03131; background:rgba(224,49,49,0.05);">
-            <div class="team-card-head">
-                <h4 style="color:#e03131;">Команда обороны (КО)</h4>
-                <button class="btn btn-white" data-action="delete-team" data-team-index="defense">Удалить КО</button>
-            </div>
+        html += `<div class="team-card" data-team-index="defense" style="border:2px solid #e03131; ...">
+    <div class="team-card-head">
+        <h4 style="color:#e03131;">Команда обороны (КО)</h4>
+    </div>
             <div class="team-comment-row" style="margin-bottom:8px;">
                 <input type="text" class="team-comment-input" data-team-index="defense" placeholder="Комментарий к КО" value="${defComment}" style="width:100%; padding:6px 10px; font-size:12px; border:1px solid var(--checkbox-border); border-radius:6px; background:var(--card-bg); color:var(--text-color);">
             </div>
@@ -2615,7 +2637,7 @@ function renderEventView() {
         const firstCell = slots[0];
         const comment = firstCell && firstCell.comment ? escapeHtml(firstCell.comment) : '';
         html += `<div class="team-card" data-team-index="${idx}">
-            <div class="team-card-head"><h4>Команда ${idx}</h4><button class="btn btn-white" data-action="delete-team" data-team-index="${idx}">Удалить</button></div>
+    <div class="team-card-head"><h4>Команда ${idx}</h4></div>
             <div class="team-comment-row" style="margin-bottom:8px;">
                 <input type="text" class="team-comment-input" data-team-index="${idx}" placeholder="Комментарий (добив, манорезы, финиш мастера и т.д.)" value="${comment}" style="width:100%; padding:6px 10px; font-size:12px; border:1px solid var(--checkbox-border); border-radius:6px; background:var(--card-bg); color:var(--text-color);">
             </div>
@@ -2669,23 +2691,6 @@ function attachTeamSlotEvents(container) {
         e.stopPropagation();
         const { error } = await supabaseClient.from('user_teams').delete().eq('id', btn.dataset.teamId);
         if(error){alert(error.message);return;}
-        await loadEventTeams(); renderEventView();
-    }));
-    container.querySelectorAll('[data-action="delete-team"]').forEach(btn => btn.addEventListener('click', async () => {
-        const ti = btn.dataset.teamIndex;
-        if (ti === 'defense') {
-            if (!confirm('Удалить команду обороны?')) return;
-            const { error } = await supabaseClient.from('user_teams').delete().eq('event_id', currentEventId).eq('is_defense', true);
-            if (error) { alert(error.message); return; }
-            draftTeams = draftTeams.filter(i => i !== 'defense');
-            await loadEventTeams(); renderEventView();
-            return;
-        }
-        if (!confirm('Удалить команду?')) return;
-        const idx = parseInt(ti);
-        const { error } = await supabaseClient.from('user_teams').delete().eq('event_id', currentEventId).eq('team_index', idx).eq('is_defense', false);
-        if (error) { alert(error.message); return; }
-        draftTeams = draftTeams.filter(i => i !== idx);
         await loadEventTeams(); renderEventView();
     }));
 }
