@@ -1960,7 +1960,7 @@ function showBarracksHeroInfo(hero, b) {
     }
     const img = fileCellToUrl(hero[HERO_FIELDS.image]); const imgSrc = img?getOptimizedImageUrl(img):'';
     const calc = calculateStatsWithSelections(hero, b.talent_selections || {}, b.talent_selections && Object.keys(b.talent_selections).length ? 'manual' : 'none');
-    const tagsHtml = (hero._tags||[]).(t => { const cls=getTagClass(t); return `<span class="tag ${cls}" style="display:inline-block;font-size:12px;font-weight:600;padding:4px 12px;border-radius:12px;color:#fff;background:var(--${cls.replace('tag-','')});margin:2px;">#${t}</span>`; }).join('');
+    const tagsHtml = (hero._tags||[]).map(t => { const cls=getTagClass(t); return `<span class="tag ${cls}" style="display:inline-block;font-size:12px;font-weight:600;padding:4px 12px;border-radius:12px;color:#fff;background:var(--${cls.replace('tag-','')});margin:2px;">#${t}</span>`; }).join('');
     const maxStars = parseInt(hero[HERO_FIELDS.stars]) || 5;
     document.getElementById('bhContent').innerHTML = `
         <div style="display:grid; grid-template-columns:200px 1fr; gap:16px; align-items:start;">
