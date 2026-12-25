@@ -1905,23 +1905,14 @@ function renderBarracks() {
             <div class="bc-meta-line"><span>${hero[HERO_FIELDS.element]}</span> • <span>${starsDisplay}</span> • <span>${hero[HERO_FIELDS.clazz]}</span></div>
             <div class="bc-stats-line">${renderBarracksStats(hero,b)}</div>
             <div class="bc-extra">Навык: <b>${b.skill_level}</b></div>
-            <div class="bc-actions"><button class="btn" data-action="edit">Изменить</button><button class="btn" data-action="delete">Удалить</button></div>
+            <div class="bc-actions"><button class="btn" data-action="edit" onclick="openEditBarracksModal(${b.id})">Изменить</button><button class="btn" data-action="delete" onclick="deleteBarracksRecord(${b.id})">Удалить</button></div>
         </div>`;
     }).join('');
     list.querySelectorAll('.barracks-card').forEach(card => {
-        const id = card.dataset.id;
-        card.querySelector('.bc-thumb').addEventListener('click', () => openBarracksHeroModal(id));
-        card.querySelector('h4').addEventListener('click', () => openBarracksHeroModal(id));
-        card.querySelector('[data-action="edit"]').addEventListener('click', (e) => { e.stopPropagation(); openEditBarracksModal(id); });
-        card.querySelector('[data-action="delete"]').addEventListener('click', async (e) => {
-            e.stopPropagation();
-            if (!confirm('Удалить этого героя из казармы?')) return;
-            const { error } = await supabaseClient.from('user_heroes').delete().eq('id', id);
-            if (error) { alert('Ошибка удаления: '+error.message); return; }
-            barracksData = barracksData.filter(x => x.id !== id);
-            renderBarracks(); refreshMainCounters();
-        });
-    });
+    const id = card.dataset.id;
+    card.querySelector('.bc-thumb').addEventListener('click', () => openBarracksHeroModal(id));
+    card.querySelector('h4').addEventListener('click', () => openBarracksHeroModal(id));
+});
 }
 function renderBarracksStats(hero, b) {
     let calc;
@@ -1939,7 +1930,7 @@ function openBarracksHeroModal(barracksId) {
     // Открываем полноценную модалку героя (как в галерее).
     // viewHeroes = список героев казармы (для навигации ←/→),
     // currentIdx = индекс этого героя в списке.
-    const barracksHeroes = barracksData.map(x => getBarracksHeroRecord(x)).filter(Boolean);
+    const barracksHeroes = barracksData.(x => getBarracksHeroRecord(x)).filter(Boolean);
     // Убираем дубли (если один герой в казарме несколько раз — оставляем один)
     const uniqueHeroes = [];
     const seen = new Set();
@@ -1969,7 +1960,7 @@ function showBarracksHeroInfo(hero, b) {
     }
     const img = fileCellToUrl(hero[HERO_FIELDS.image]); const imgSrc = img?getOptimizedImageUrl(img):'';
     const calc = calculateStatsWithSelections(hero, b.talent_selections || {}, b.talent_selections && Object.keys(b.talent_selections).length ? 'manual' : 'none');
-    const tagsHtml = (hero._tags||[]).map(t => { const cls=getTagClass(t); return `<span class="tag ${cls}" style="display:inline-block;font-size:12px;font-weight:600;padding:4px 12px;border-radius:12px;color:#fff;background:var(--${cls.replace('tag-','')});margin:2px;">#${t}</span>`; }).join('');
+    const tagsHtml = (hero._tags||[]).(t => { const cls=getTagClass(t); return `<span class="tag ${cls}" style="display:inline-block;font-size:12px;font-weight:600;padding:4px 12px;border-radius:12px;color:#fff;background:var(--${cls.replace('tag-','')});margin:2px;">#${t}</span>`; }).join('');
     const maxStars = parseInt(hero[HERO_FIELDS.stars]) || 5;
     document.getElementById('bhContent').innerHTML = `
         <div style="display:grid; grid-template-columns:200px 1fr; gap:16px; align-items:start;">
@@ -1996,7 +1987,8 @@ function showBarracksHeroInfo(hero, b) {
 }
 
 function openEditBarracksModal(barracksId) {
-    const b = barracksData.find(x => x.id === barracksId); if(!b) return;
+    const b = barracksData.find(x => String(x.id) === String(barracksId));
+    if (!b) { alert('Запись не найдена: id ' + barracksId); return; }
     const hero = getBarracksHeroRecord(b); if(!hero) return;
     let modal = document.getElementById('editBarracksModal');
     if (!modal) {
@@ -2084,11 +2076,19 @@ function openEditBarracksModal(barracksId) {
         refreshMainCounters();
     };
 }
+  async function deleteBarracksRecord(id) {
+    if (!confirm('Удалить этого героя из казармы?')) return;
+    const { error } = await supabaseClient.from('user_heroes').delete().eq('id', id);
+    if (error) { alert('Ошибка удаления: '+error.message); return; }
+    barracksData = barracksData.filter(x => x.id !== id);
+    renderBarracks();
+    refreshMainCounters();
+}
 let addHeroContext = { mode:'cabinet', heroId:null };
 function initAddHeroModal() {
   console.log('initAddHeroModal CALLED');
     const select = document.getElementById('addHeroSelect');
-    select.innerHTML = allHeroes.slice().sort((a,b)=>a[HERO_FIELDS.name].localeCompare(b[HERO_FIELDS.name],'ru')).map(h => `<option value="${h[HERO_FIELDS.id]}">${h[HERO_FIELDS.name]} (${h[HERO_FIELDS.element]}, ${h[HERO_FIELDS.clazz]})</option>`).join('');
+    select.innerHTML = allHeroes.slice().sort((a,b)=>a[HERO_FIELDS.name].localeCompare(b[HERO_FIELDS.name],'ru')).(h => `<option value="${h[HERO_FIELDS.id]}">${h[HERO_FIELDS.name]} (${h[HERO_FIELDS.element]}, ${h[HERO_FIELDS.clazz]})</option>`).join('');
     function updateStars(heroId) {
         const hero = allHeroes.find(h => String(h[HERO_FIELDS.id]) === String(heroId));
         const max = hero ? (parseInt(hero[HERO_FIELDS.stars])||5) : 5;
@@ -2425,12 +2425,12 @@ function rebuildFacetsForBarracks() {
     const arr = [];
     const seen = {};
     barracksData.forEach(b => { const h = getBarracksHeroRecord(b); if(h && !seen[h[HERO_FIELDS.id]]) { seen[h[HERO_FIELDS.id]] = true; arr.push(h); } });
-    buildFacet(document.getElementById('facet-element'), arr.map(r=>r[HERO_FIELDS.element]), 'element');
-    buildFacet(document.getElementById('facet-stars'), arr.map(r=>r[HERO_FIELDS.stars]), 'stars');
-    buildFacet(document.getElementById('facet-mana'), arr.map(r=>r[HERO_FIELDS.mana]), 'mana');
-    buildFacet(document.getElementById('facet-attackType'), arr.map(r=>r[HERO_FIELDS.attackType]), 'attackType');
-    buildFacet(document.getElementById('facet-summon'), arr.map(r=>r[HERO_FIELDS.summon]), 'summon');
-    buildFacet(document.getElementById('facet-clazz'), arr.map(r=>r[HERO_FIELDS.clazz]), 'clazz');
+    buildFacet(document.getElementById('facet-element'), arr.(r=>r[HERO_FIELDS.element]), 'element');
+    buildFacet(document.getElementById('facet-stars'), arr.(r=>r[HERO_FIELDS.stars]), 'stars');
+    buildFacet(document.getElementById('facet-mana'), arr.(r=>r[HERO_FIELDS.mana]), 'mana');
+    buildFacet(document.getElementById('facet-attackType'), arr.(r=>r[HERO_FIELDS.attackType]), 'attackType');
+    buildFacet(document.getElementById('facet-summon'), arr.(r=>r[HERO_FIELDS.summon]), 'summon');
+    buildFacet(document.getElementById('facet-clazz'), arr.(r=>r[HERO_FIELDS.clazz]), 'clazz');
     const allTags = new Set(); arr.forEach(r=>{ if(r._tags) r._tags.forEach(t=>allTags.add(t)); });
     buildFacet(document.getElementById('facet-tags'), Array.from(allTags), 'tags', true);
     Object.keys(barracksFilters).forEach(k => { selected[k] = barracksFilters[k]; });
@@ -2469,7 +2469,7 @@ function renderEventsList() {
     const list = document.getElementById('eventsList'), empty = document.getElementById('eventsEmpty');
     if (!eventsData.length) { list.innerHTML=''; empty.style.display='block'; return; }
     empty.style.display='none';
-    list.innerHTML = eventsData.map(ev => `
+    list.innerHTML = eventsData.(ev => `
         <div class="event-item" data-id="${ev.id}" style="display:flex; align-items:center; gap:8px; justify-content:space-between;">
             <span class="ev-name" style="flex:1; cursor:pointer;">${escapeHtml(ev.name)}</span>
             <span style="font-size:12px; opacity:0.6; white-space:nowrap;">${ev._teamCount||0} ком.</span>
@@ -2620,7 +2620,7 @@ function renderEventView() {
     const normal = {};
     eventTeamsData.filter(t => !t.is_defense).forEach(t => { if(!normal[t.team_index]) normal[t.team_index]=[]; normal[t.team_index].push(t); });
     draftTeams.filter(i => i !== 'defense').forEach(idx => { if(!normal[idx]) normal[idx]=[]; });
-    const indexes = Object.keys(normal).map(Number).sort((a,b)=>a-b);
+    const indexes = Object.keys(normal).(Number).sort((a,b)=>a-b);
 
     const list = document.getElementById('teamsList'), empty = document.getElementById('teamsEmpty');
     const total = indexes.length + (hasDefense ? 1 : 0);
@@ -2641,7 +2641,7 @@ function renderEventView() {
             <div class="team-comment-row" style="margin-bottom:8px;">
                 <input type="text" class="team-comment-input" data-team-index="defense" placeholder="Комментарий к КО" value="${defComment}" style="width:100%; padding:6px 10px; font-size:12px; border:1px solid var(--checkbox-border); border-radius:6px; background:var(--card-bg); color:var(--text-color);">
             </div>
-            <div class="team-slots">${[1,2,3,4,5].map(slot => { const cell = defCells.find(s=>s.slot===slot); return renderSlotHtml(cell, 'defense', slot, true); }).join('')}</div>
+            <div class="team-slots">${[1,2,3,4,5].(slot => { const cell = defCells.find(s=>s.slot===slot); return renderSlotHtml(cell, 'defense', slot, true); }).join('')}</div>
         </div>`;
     }
     indexes.forEach(idx => {
