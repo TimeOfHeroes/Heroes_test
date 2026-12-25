@@ -191,20 +191,20 @@ header { position:sticky; top:0; z-index:100; background:var(--header-bg); color
 .info-btn-wrapper { flex-shrink:0; }
 .info-btn { width:32px; height:32px; padding:0; border:1px solid var(--checkbox-border); border-radius:6px; background:var(--card-bg); color:var(--text-color); cursor:pointer; display:flex; align-items:center; justify-content:center; transition:all 0.2s; font-weight:bold; font-size:16px; }
 .info-btn:hover { background:var(--secondary-color); }
-  @media (max-width: 1024px) {
-  .top-bar { display:grid; grid-template-columns:1fr auto; grid-template-rows:auto auto auto auto; gap:6px 8px; padding:8px 0; align-items:center; }
+  @media (max-width: 768px) {
+  .top-bar { grid-template-columns:1fr; grid-template-rows:auto auto auto; gap:6px 8px; padding:8px 0; }
   .brand { grid-column:1; grid-row:1; min-width:0; text-align:left; flex:none; }
   .brand h1 { font-size:20px; }
-  .info-btn-wrapper { grid-column:2; grid-row:1; justify-self:end; flex:none; width:auto; }
+  .info-btn-wrapper { grid-column:1; grid-row:1; justify-self:end; flex:none; width:auto; }
   .info-btn-wrapper .info-btn { width:32px; height:32px; font-size:14px; }
-  .search-and-select { grid-column:1 / -1; grid-row:2; flex-wrap:wrap; max-width:none; min-width:0; width:100%; gap:4px; }
+  .search-and-select { grid-column:1; grid-row:2; flex-wrap:wrap; max-width:none; min-width:0; width:100%; gap:4px; }
   .search-wrapper { flex:1; min-width:60px; width:100%; }
   .search-wrapper input { height:32px; font-size:14px; padding:6px 10px; }
   .hero-select-wrapper { width:100%; flex:none; }
   .hero-select-btn { width:100%; text-align:center; font-size:13px; height:32px; }
-  .filter-buttons { grid-column:1 / 2; grid-row:3; justify-content:flex-start; flex:none; width:auto; gap:4px; order:3; }
+  .filter-buttons { grid-column:1; grid-row:3; justify-content:flex-start; flex:none; width:auto; gap:4px; }
   .filter-buttons .btn { font-size:12px; padding:4px 10px; height:28px; }
-  .sort-group { grid-column:2 / -1; grid-row:3; justify-content:flex-end; flex:none; width:auto; gap:4px; order:4; }
+  .sort-group { grid-column:1; grid-row:4; justify-content:flex-end; flex:none; width:auto; gap:4px; }
   .sort-btn { width:28px; height:28px; font-size:12px; }
   .sort-select-wrapper select { font-size:12px; padding:3px 24px 3px 8px; height:28px; min-width:70px; }
   .sort-select-wrapper:after { right:6px; }
@@ -630,6 +630,14 @@ header { position:sticky; top:0; z-index:100; background:var(--header-bg); color
     padding-bottom: calc(env(safe-area-inset-bottom, 16px) + 12px);
   }
 }
+  .filters.show {
+  top: var(--hdrH);
+  height: calc(100vh - var(--hdrH));
+  height: calc(100dvh - var(--hdrH));
+}
+.filters.show .panel {
+  padding-top: 0 !important;
+}
   </style>
 </head>
 <body>
@@ -670,7 +678,7 @@ header { position:sticky; top:0; z-index:100; background:var(--header-bg); color
 <header>
 <div class="container">
 <div class="top-bar">
-    <div class="brand"><h1>Галерея героев</h1></div>
+    <div class="brand"></div>
     <div class="search-and-select">
         <div class="search-wrapper"><input id="searchInput" type="search" placeholder="Поиск по имени/способности"></div>
         <div class="hero-select-wrapper">
@@ -2942,7 +2950,7 @@ function attachEvents(){
         if (w.classList.contains('show')) w.classList.remove('show');
         else { const h = viewHeroes[currentIdx]; if(h) renderUpgradeSection(h); w.classList.add('show'); }
     });
-    function openFiltersPanel(){ const hh = document.querySelector('header').offsetHeight; const fp = document.querySelector('.filters .panel'); const fe = document.getElementById('filters'); if(fp){ fp.style.paddingTop = hh+'px'; fp.style.paddingBottom='20px'; } if(window.innerWidth<=768){ const wh=window.innerHeight; fe.style.height=wh+'px'; fe.style.maxHeight=wh+'px'; } fe.classList.add('show'); document.getElementById('filterOverlay').classList.add('show'); document.body.style.overflow='hidden'; }
+    function openFiltersPanel(){ const hh = document.querySelector('header').offsetHeight; const fp = document.querySelector('.filters .panel'); const fe = document.getElementById('filters'); if(fp){ fp.style.paddingTop = '0'; fp.style.paddingBottom='20px'; } if(window.innerWidth<=768){ const wh=window.innerHeight; fe.style.height=wh+'px'; fe.style.maxHeight=wh+'px'; } fe.classList.add('show'); document.getElementById('filterOverlay').classList.add('show'); document.body.style.overflow='hidden'; }
     function closeFiltersPanel(){ document.getElementById('filters').classList.remove('show'); document.getElementById('filterOverlay').classList.remove('show'); document.body.style.overflow=''; }
     window.addEventListener('resize', () => { if(document.getElementById('filters').classList.contains('show')){ const hh=document.querySelector('header').offsetHeight; const fp=document.querySelector('.filters .panel'); if(fp) fp.style.paddingTop=hh+'px'; } });
     document.getElementById('openFilters').addEventListener('click', openFiltersPanel);
