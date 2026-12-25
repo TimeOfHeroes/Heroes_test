@@ -1943,23 +1943,11 @@ function openBarracksHeroModal(barracksId) {
     if (currentIdx < 0) { viewHeroes = [hero]; currentIdx = 0; }
     currentHeroTalents = b.talent_selections || {};
     currentMode = Object.keys(currentHeroTalents).length ? 'manual' : 'none';
-    modalOpenedFromBarracks = true;
+      modalOpenedFromBarracks = true;
     fillModal(hero);
     // Запомнить id ЗАПИСИ, на которую кликнули, чтобы кнопка «Изменить прокачку» открывала ЭТУ запись, а не первую по hero_id
     const modalEl = document.getElementById('modal');
     if (modalEl) modalEl.dataset.barracksRecordId = String(b.id);
-    document.getElementById('modal').classList.add('show');
-    document.body.style.overflow = 'hidden';
-    closeTreePanel();
-}
-    viewHeroes = uniqueHeroes;
-    currentIdx = viewHeroes.findIndex(h => String(h[HERO_FIELDS.id]) === String(hero[HERO_FIELDS.id]));
-    if (currentIdx < 0) { viewHeroes = [hero]; currentIdx = 0; }
-            // Берём таланты из записи казармы
-    currentHeroTalents = b.talent_selections || {};
-    currentMode = Object.keys(currentHeroTalents).length ? 'manual' : 'none';
-    modalOpenedFromBarracks = true; // модалка из казармы
-    fillModal(hero);
     document.getElementById('modal').classList.add('show');
     document.body.style.overflow = 'hidden';
     closeTreePanel();
