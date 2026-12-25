@@ -2641,7 +2641,7 @@ function renderEventView() {
             <div class="team-comment-row" style="margin-bottom:8px;">
                 <input type="text" class="team-comment-input" data-team-index="defense" placeholder="Комментарий к КО" value="${defComment}" style="width:100%; padding:6px 10px; font-size:12px; border:1px solid var(--checkbox-border); border-radius:6px; background:var(--card-bg); color:var(--text-color);">
             </div>
-            <div class="team-slots">${[1,2,3,4,5].(slot => { const cell = defCells.find(s=>s.slot===slot); return renderSlotHtml(cell, 'defense', slot, true); }).join('')}</div>
+           <div class="team-slots">${[1,2,3,4,5].map(slot => { const cell = defCells.find(s=>s.slot===slot); return renderSlotHtml(cell, 'defense', slot, true); }).join('')}</div>
         </div>`;
     }
     indexes.forEach(idx => {
