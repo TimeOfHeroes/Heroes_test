@@ -1308,9 +1308,10 @@ function countPowerTalents(hero, selections) {
     const groups=[]; let cur=[];
     for (const t of talents) { if(cur.length===0 || cur[0].branchGroup===t.branchGroup) cur.push(t); else { groups.push([...cur]); cur=[t]; } }
     if (cur.length) groups.push(cur);
-    let n = 0;
-    for (const g of groups) {
-        for (const t of g) if (t.isMandatory && t.centerTalentId && isPowerCountableTalent(t.centerTalentId)) n++;
+        let n = 0;
+    for (let gi = 0; gi < groups.length; gi++) {
+        const g = groups[gi];
+        for (const t of g) if (skillOk && t.isMandatory && t.centerTalentId && isCentralApplied(gi, groups, selections) && isPowerCountableTalent(t.centerTalentId)) n++;
         const side = selections ? selections[g[0].branchGroup] : null;
         if (side) for (const t of g) if (!t.isMandatory) { let id=null; if(side==='left'&&t.leftTalentId) id=t.leftTalentId; if(side==='right'&&t.rightTalentId) id=t.rightTalentId; if(id && isPowerCountableTalent(id)) n++; }
     }
@@ -1324,7 +1325,14 @@ function calcPower(hero, starLevel, selections) {
     const T = countPowerTalents(hero, sels) * 2 * (parseInt(starLevel)||1);
     return 2 * (B + Math.floor(0.35*calc.attack + 0.28*calc.defense + 0.14*calc.hp)) + T;
 }
-
+// Активен ли центральный талант группы: выбраны все предыдущие группы,
+// и вообще есть хотя бы один выбор (пустой selections = герой без талантов)
+function isCentralApplied(gi, groups, selections) {
+    const sel = selections || {};
+    if (!Object.keys(sel).length) return false;
+    for (let i = 0; i < gi; i++) if (!sel[groups[i][0].branchGroup]) return false;
+    return true;
+}
 function calculateStatsWithSelections(hero, selections, mode) {
     const cn = hero[HERO_FIELDS.clazz];
     const ba = toNum(hero[HERO_FIELDS.attack])||0, bd = toNum(hero[HERO_FIELDS.defense])||0, bh = toNum(hero[HERO_FIELDS.hp])||0;
@@ -1334,9 +1342,11 @@ function calculateStatsWithSelections(hero, selections, mode) {
     const groups=[]; let cur=[];
     for (const t of talents) { if(cur.length===0 || cur[0].branchGroup===t.branchGroup) cur.push(t); else { groups.push([...cur]); cur=[t]; } }
     if (cur.length) groups.push(cur);
-    for (const g of groups) {
+       for (let gi = 0; gi < groups.length; gi++) {
+        const g = groups[gi];
         const gid = g[0].branchGroup;
-        for (const t of g) if (t.isMandatory && t.centerTalentId) { const e=getTalentEffects(t.centerTalentId); aP+=e.attackPercent; aF+=e.attackFlat; dP+=e.defensePercent; dF+=e.defenseFlat; hP+=e.hpPercent; hF+=e.hpFlat; }
+        // Центральный талант применяется, только если пройдены предыдущие группы
+        if (isCentralApplied(gi, groups, selections)) for (const t of g) if (t.isMandatory && t.centerTalentId) { const e=getTalentEffects(t.centerTalentId); aP+=e.attackPercent; aF+=e.attackFlat; dP+=e.defensePercent; dF+=e.defenseFlat; hP+=e.hpPercent; hF+=e.hpFlat; }
         const side = selections[gid];
         if (side) for (const t of g) if (!t.isMandatory) { let id=null; if(side==='left'&&t.leftTalentId) id=t.leftTalentId; if(side==='right'&&t.rightTalentId) id=t.rightTalentId; if(id){ const e=getTalentEffects(id); aP+=e.attackPercent; aF+=e.attackFlat; dP+=e.defensePercent; dF+=e.defenseFlat; hP+=e.hpPercent; hF+=e.hpFlat; } }
     }
