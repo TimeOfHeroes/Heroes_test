@@ -1303,12 +1303,14 @@ function isPowerCountableTalent(id) {
     if (t.isPercent && (tl.includes('крит') || tl.includes('исцел') || tl.includes('ман'))) return false;
     return true;
 }
-function countPowerTalents(hero, selections) {
+function countPowerTalents(hero, selections, skillLevel) {
     const talents = classTalents[hero[HERO_FIELDS.clazz]]; if(!talents) return 0;
     const groups=[]; let cur=[];
     for (const t of talents) { if(cur.length===0 || cur[0].branchGroup===t.branchGroup) cur.push(t); else { groups.push([...cur]); cur=[t]; } }
     if (cur.length) groups.push(cur);
-        let n = 0;
+    // Обязательные таланты активны только при навыке 8/8 (иначе герой «без талантов», как в базе)
+    const skillOk = parseInt(skillLevel) >= 8;
+    let n = 0;
     for (let gi = 0; gi < groups.length; gi++) {
         const g = groups[gi];
         for (const t of g) if (skillOk && t.isMandatory && t.centerTalentId && isCentralApplied(gi, groups, selections) && isPowerCountableTalent(t.centerTalentId)) n++;
