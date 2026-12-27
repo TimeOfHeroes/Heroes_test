@@ -134,7 +134,7 @@ body { font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-seri
 .talent-tooltip { position:fixed; background:var(--tooltip-bg); color:var(--tooltip-text); padding:8px 14px; border-radius:8px; font-size:13px; font-weight:normal; max-width:320px; word-wrap:break-word; white-space:normal; z-index:10000; pointer-events:none; box-shadow:0 4px 12px rgba(0,0,0,0.3); border:1px solid var(--border-color); transition:opacity 0.15s; line-height:1.4; backdrop-filter:blur(4px); }
 .talent-tooltip.hidden { opacity:0; visibility:hidden; }
 
-header { position:sticky; top:48px; z-index:100; background:var(--header-bg); color:var(--header-text); backdrop-filter:blur(8px); border-bottom:1px solid var(--border-color); box-shadow:0 2px 10px rgba(0,0,0,.05); }
+header { position:sticky; top:48px; z-index:85; background:var(--header-bg); color:var(--header-text); backdrop-filter:blur(8px); border-bottom:1px solid var(--border-color); box-shadow:0 2px 10px rgba(0,0,0,.05); }
 .container { max-width:1400px; margin:0 auto; padding:0 16px; }
 .top-bar { display:flex; align-items:center; justify-content:space-between; padding:8px 0; gap:6px; flex-wrap:wrap; }
 .brand { display:flex; flex-direction:column; min-width:140px; flex-shrink:0; }
@@ -500,7 +500,8 @@ header { position:sticky; top:48px; z-index:100; background:var(--header-bg); co
 .events-list { display:flex; flex-direction:column; gap:8px; }
 .event-item { display:flex; justify-content:space-between; align-items:center; padding:12px 16px; background:var(--card-bg); border:1px solid var(--border-color); border-radius:10px; cursor:pointer; transition:background 0.2s; }
 .event-item:hover { background:var(--secondary-color); }
-.event-item .ev-name { font-weight:600; font-size:15px; }
+.event-item .ev-name { font-weight:600; font-size:15px; min-width:0; overflow-wrap:anywhere; word-break:break-word; }
+#eventViewTitle { overflow-wrap:anywhere; }
 .event-view-header { display:flex; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:12px; }
 .event-subtabs { display:flex; gap:4px; border-bottom:1px solid var(--border-color); margin-bottom:16px; }
 .event-subtab { padding:8px 16px; font-size:14px; font-weight:600; border:none; border-bottom:2px solid transparent; background:none; color:var(--text-color); opacity:0.6; cursor:pointer; }
@@ -803,10 +804,12 @@ header { position:sticky; top:48px; z-index:100; background:var(--header-bg); co
       <div id="eventView" style="display:none;">
  <div class="event-view-header">
     <h3 id="eventViewTitle" style="margin:0; flex:1;"></h3>
-    <div id="eventNav" style="display:flex; gap:6px;">
+       <div id="eventNav" style="display:flex; gap:6px;">
+        <button id="closeEventBtn" class="btn btn-white" title="Ко всем составам">‹ Составы</button>
         <button id="prevEventBtn" class="btn btn-white" title="Предыдущий состав">‹</button>
         <button id="nextEventBtn" class="btn btn-white" title="Следующий состав">›</button>
     </div>
+
 </div>
 
 
@@ -1924,12 +1927,24 @@ function openCabinet() {
     switchCabinetTab('barracks');
 }
 function closeCabinet() { switchTopTab('gallery'); }
+function closeEventView() {
+    currentEventId = null;
+    eventTeamsData = [];
+    draftTeams = [];
+    slotPickerTarget = null;
+    document.getElementById('eventView').style.display = 'none';
+    document.querySelector('#cabinetEvents > .cabinet-toolbar').style.display = '';
+    document.getElementById('eventsList').style.display = '';
+    renderEventsList();
+}
 
 function switchCabinetTab(tab) {
     document.querySelectorAll('.cabinet-tab').forEach(t => t.classList.toggle('active', t.dataset.ctab === tab));
     document.getElementById('cabinetBarracks').classList.toggle('active', tab === 'barracks');
     document.getElementById('cabinetEvents').classList.toggle('active', tab === 'events');
+    if (tab === 'events' && currentEventId) closeEventView();
 }
+
 async function loadBarracks() {
     if (!supabaseClient || !currentUser) return;
     const { data, error } = await supabaseClient.from('user_heroes').select('*').order('created_at', { ascending: true });
@@ -3024,6 +3039,7 @@ async function placeHeroInSlot(userHeroId) {
 function initEventView() {
       document.getElementById('prevEventBtn').addEventListener('click', () => switchEvent(-1));
 document.getElementById('nextEventBtn').addEventListener('click', () => switchEvent(1));
+document.getElementById('closeEventBtn').addEventListener('click', closeEventView);
 
 
 
