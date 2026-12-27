@@ -1291,6 +1291,40 @@ function getBranchScore(branch, mode, ba, bd, bh) {
     if (mode==='defense') { if(hd){ if(hh) return 100000+tv; return 90000+tv; } if(hh) return 70000+tv; if(ha) return 60000+tv; return 50000+tv; }
     return 0;
 }
+  // ===== РАСЧЁТ СИЛЫ =====
+// P = 2 * (B_stars + floor(0.35D + 0.28A + 0.14H)) + T
+function getStarPowerBonus(star) { return ({1:0,2:10,3:30,4:50,5:90})[parseInt(star)] || 0; }
+function isPowerCountableTalent(id) {
+    const t = talentEffectsMap[id]; if(!t) return false;
+    const tl = String(t.type||'').toLowerCase();
+    // Статовые таланты не считаем — их эффект уже внутри D/A/H
+    if (tl.includes('атак') || tl.includes('защит') || tl.includes('жизн') || tl.includes('здоров')) return false;
+    // Крит/лечение/мана — исключаем только процентную прибавку
+    if (t.isPercent && (tl.includes('крит') || tl.includes('исцел') || tl.includes('ман'))) return false;
+    return true;
+}
+function countPowerTalents(hero, selections) {
+    const talents = classTalents[hero[HERO_FIELDS.clazz]]; if(!talents) return 0;
+    const groups=[]; let cur=[];
+    for (const t of talents) { if(cur.length===0 || cur[0].branchGroup===t.branchGroup) cur.push(t); else { groups.push([...cur]); cur=[t]; } }
+    if (cur.length) groups.push(cur);
+    let n = 0;
+    for (const g of groups) {
+        for (const t of g) if (t.isMandatory && t.centerTalentId && isPowerCountableTalent(t.centerTalentId)) n++;
+        const side = selections ? selections[g[0].branchGroup] : null;
+        if (side) for (const t of g) if (!t.isMandatory) { let id=null; if(side==='left'&&t.leftTalentId) id=t.leftTalentId; if(side==='right'&&t.rightTalentId) id=t.rightTalentId; if(id && isPowerCountableTalent(id)) n++; }
+    }
+    return n;
+}
+function calcPower(hero, starLevel, selections) {
+    const sels = selections || {};
+    const mode = Object.keys(sels).length ? 'manual' : 'none';
+    const calc = calculateStatsWithSelections(hero, sels, mode);
+    const B = getStarPowerBonus(starLevel);
+    const T = countPowerTalents(hero, sels) * 2 * (parseInt(starLevel)||1);
+    return 2 * (B + Math.floor(0.35*calc.attack + 0.28*calc.defense + 0.14*calc.hp)) + T;
+}
+
 function calculateStatsWithSelections(hero, selections, mode) {
     const cn = hero[HERO_FIELDS.clazz];
     const ba = toNum(hero[HERO_FIELDS.attack])||0, bd = toNum(hero[HERO_FIELDS.defense])||0, bh = toNum(hero[HERO_FIELDS.hp])||0;
@@ -1456,8 +1490,18 @@ function renderTalentTree(hero, selections, mode, tableElOverride) {
 }
 function renderStatsRow(hero, calc) {
     const row = document.getElementById('heroStatsRow'); if (!row) return;
-      const pw = toNum(hero[HERO_FIELDS.power]);
+          const pw = toNum(hero[HERO_FIELDS.power]);
     let html = '<span class="stat-item">'+(pw!=null?('Сила: '+pw):'')+'</span>';
+    // Сила_расчет: из казармы — по записи (звёзды и таланты записи), из галереи — макс. звёзды и текущий выбор талантов
+    let pStar = null, pSels = null;
+    if (modalOpenedFromBarracks) {
+        const modalEl = document.getElementById('modal');
+        const recId = modalEl && modalEl.dataset.barracksRecordId ? String(modalEl.dataset.barracksRecordId) : null;
+        const rec = recId ? barracksData.find(x => String(x.id) === recId) : null;
+        if (rec) { pStar = rec.star_level; pSels = rec.talent_selections || {}; }
+    }
+    if (pStar == null) { pStar = parseInt(hero[HERO_FIELDS.stars])||5; pSels = currentHeroTalents||{}; }
+    html += '<span class="stat-item">Сила_расчет: '+calcPower(hero, pStar, pSels)+'</span>';
     html += '<span class="stat-item"><span class="icon-sword icon-sword-lg"></span> '+calc.attack+'</span>';
 
     html += '<span class="stat-item"><span class="icon-shield"></span> '+calc.defense+'</span>';
@@ -1483,6 +1527,10 @@ function renderCardStats(hero) {
     let html = '';
     const pw = toNum(hero[HERO_FIELDS.power]);
     html += '<span class="pill" title="Сила">'+(pw!=null?('Сила: '+pw):'')+'</span>';
+    // Сила_расчет: допущение — макс. звёзды героя, без талантов (для сверки с CSV)
+    const pcMax = calcPower(hero, parseInt(hero[HERO_FIELDS.stars])||5, {});
+    html += '<span class="pill" title="Сила_расчет: макс. звёзды, без талантов">Сила_расчет: '+pcMax+'</span>';
+
     html += '<span class="pill"><span class="icon-sword"></span> '+hero[HERO_FIELDS.attack]+'</span>';
     html += '<span class="pill"><span class="icon-shield"></span> '+hero[HERO_FIELDS.defense]+'</span>';
     html += '<span class="pill"><span class="icon-health"></span> '+hero[HERO_FIELDS.hp]+'</span>';
@@ -1888,7 +1936,7 @@ async function loadBarracks() {
     }
 });
       // Одноразовая дозапись силы для старых записей без power
-    const missingPower = barracksData.filter(b => b.power == null || b.power === '');
+        const missingPower = barracksData.filter(b => b.power == null || b.power === '');
     if (missingPower.length) {
         await Promise.all(missingPower.map(b => {
             const h = allHeroesById[b.hero_id];
@@ -1896,10 +1944,22 @@ async function loadBarracks() {
             b.power = p;
             return supabaseClient.from('user_heroes').update({ power: p }).eq('id', b.id);
         }));
-    };
+    }
+    // Дозапись Сила_расчет для старых записей без значения
+    const missingPC = barracksData.filter(b => b.power_calc == null);
+    if (missingPC.length) {
+        await Promise.all(missingPC.map(b => {
+            const h = allHeroesById[b.hero_id];
+            if (!h) return Promise.resolve();
+            const p = calcPower(h, b.star_level, b.talent_selections || {});
+            b.power_calc = p;
+            return supabaseClient.from('user_heroes').update({ power_calc: p }).eq('id', b.id);
+        }));
+    }
     renderBarracks();
     refreshMainCounters();
 }
+
  async function loadBarracksForCounters() {
     if (!supabaseClient || !currentUser) return;
     const { data, error } = await supabaseClient.from('user_heroes').select('*').order('created_at', { ascending: true });
@@ -1974,8 +2034,10 @@ function renderBarracksStats(hero, b) {
         const mode = b.talent_selections && Object.keys(b.talent_selections).length ? 'manual' : 'none';
         calc = calculateStatsWithSelections(hero, b.talent_selections || {}, mode);
     } catch(e) { calc = { attack:toNum(hero[HERO_FIELDS.attack])||0, defense:toNum(hero[HERO_FIELDS.defense])||0, hp:toNum(hero[HERO_FIELDS.hp])||0 }; }
-       const pw = (b.power!=null && b.power!=='') ? b.power : toNum(hero[HERO_FIELDS.power]);
+           const pw = (b.power!=null && b.power!=='') ? b.power : toNum(hero[HERO_FIELDS.power]);
+    const pc = calcPower(hero, b.star_level, b.talent_selections || {});
     return `<span class="bc-pill" title="Сила">${pw!=null?('Сила: '+pw):''}</span>` +
+           `<span class="bc-pill" title="Сила_расчет">Расчет: ${pc}</span>` +
            `<span class="bc-pill"><span class="icon-sword"></span> ${calc.attack}</span>` +
            `<span class="bc-pill"><span class="icon-shield"></span> ${calc.defense}</span>` +
            `<span class="bc-pill"><span class="icon-health"></span> ${calc.hp}</span>`;
@@ -2023,7 +2085,8 @@ function showBarracksHeroInfo(hero, b) {
             <div>
                 <h2 style="margin:0 0 8px;">${hero[HERO_FIELDS.name]}</h2>
                 <div style="font-size:13px;opacity:0.8;margin-bottom:8px;">${hero[HERO_FIELDS.element]} • ${b.star_level}/${maxStars}★ • ${hero[HERO_FIELDS.clazz]}</div>
-                <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:10px;"><span>Сила: ${b.power!=null?b.power:(toNum(hero[HERO_FIELDS.power])||'—')}</span><span><span class="icon-sword"></span> ${calc.attack}</span><span><span class="icon-shield"></span> ${calc.defense}</span><span><span class="icon-health"></span> ${calc.hp}</span></div>
+                <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:10px;"><span>Сила: ${b.power!=null?b.power:(toNum(hero[HERO_FIELDS.power])||'—')}</span><span>Сила_расчет: ${calcPower(hero, b.star_level, b.talent_selections || {})}</span><span><span class="icon-sword"></span> ${calc.attack}</span>
+<span><span class="icon-shield"></span> ${calc.defense}</span><span><span class="icon-health"></span> ${calc.hp}</span></div>
 
                <div style="font-size:13px;margin-bottom:6px;"><b>В казарме:</b> навык ${b.skill_level}, ${b.star_level}/${maxStars}★</div>
                 <div style="font-size:13px;margin-bottom:6px;"><b>Скорость маны:</b> ${hero[HERO_FIELDS.mana]||'—'} · <b>Цели:</b> ${hero[HERO_FIELDS.attackType]||'—'}</div>
@@ -2115,24 +2178,25 @@ function openEditBarracksModal(barracksId) {
         if (!confirm('При понижении звёзд или навыка таланты будут сброшены. Продолжить?')) return;
         talent_selections = {};
     }
-    const { error } = await supabaseClient.from('user_heroes').update({ star_level, skill_level, talent_selections }).eq('id', rec.id);
+        const power_calc = calcPower(hero, star_level, talent_selections);
+    const { error } = await supabaseClient.from('user_heroes').update({ star_level, skill_level, talent_selections, power_calc }).eq('id', rec.id);
     if (error) { document.getElementById('ebError').textContent = error.message; return; }
-    rec.star_level = star_level; rec.skill_level = skill_level; rec.talent_selections = talent_selections;
+    rec.star_level = star_level; rec.skill_level = skill_level; rec.talent_selections = talent_selections; rec.power_calc = power_calc;
+
     modal.classList.remove('show'); renderBarracks(); refreshMainCounters();
 };
       document.getElementById('ebDuplicate').onclick = async () => {
         // Создаём копию записи с теми же параметрами, quantity = 1
-                    const { data, error } = await supabaseClient.from('user_heroes').insert({
+                            const { data, error } = await supabaseClient.from('user_heroes').insert({
             user_id: currentUser.id,
             hero_id: b.hero_id,
             quantity: 1,
             star_level: b.star_level,
             skill_level: b.skill_level,
             talent_selections: b.talent_selections || {},
-            power: (b.power!=null && b.power!=='') ? b.power : (toNum(hero[HERO_FIELDS.power])||0)
+            power: (b.power!=null && b.power!=='') ? b.power : (toNum(hero[HERO_FIELDS.power])||0),
+            power_calc: calcPower(hero, b.star_level, b.talent_selections || {})
         }).select().single();
-
-
         if (error) { document.getElementById('ebError').textContent = error.message; return; }
         barracksData.push(data);
         modal.classList.remove('show');
@@ -2181,7 +2245,7 @@ function initAddHeroModal() {
         const hero = allHeroes.find(h => String(h[HERO_FIELDS.id]) === String(heroId));
         const maxStars = hero ? (parseInt(hero[HERO_FIELDS.stars])||5) : 5;
         if (star_level > maxStars) { errEl.textContent = 'Звёзд не может быть больше '+maxStars; return; }
-       const { data, error } = await supabaseClient.from('user_heroes').insert({ user_id: currentUser.id, hero_id: heroId, quantity: 1, star_level, skill_level, talent_selections: {} }).select().single();
+              const { data, error } = await supabaseClient.from('user_heroes').insert({ user_id: currentUser.id, hero_id: heroId, quantity: 1, star_level, skill_level, talent_selections: {}, power: toNum(hero[HERO_FIELDS.power])||0, power_calc: calcPower(hero, star_level, {}) }).select().single();
         if (error) { errEl.textContent = error.message; return; }
         barracksData.push(data);
         document.getElementById('addHeroModal').classList.remove('show');
@@ -2281,8 +2345,10 @@ function openTalentEditorForBarracks(barracksId) {
         document.getElementById('btStats').innerHTML =
             `<span><span class="icon-sword"></span> ${calc.attack}</span>` +
             `<span><span class="icon-shield"></span> ${calc.defense}</span>` +
-            `<span><span class="icon-health"></span> ${calc.hp}</span>`;
+            `<span><span class="icon-health"></span> ${calc.hp}</span>` +
+            `<span>Сила_расчет: ${calcPower(hero, b.star_level, btSelections)}</span>`;
     }
+
 
     function renderBtTree() {
     // Объявляем в самом начале — до любого использования
@@ -2366,10 +2432,11 @@ function openTalentEditorForBarracks(barracksId) {
         updateBtStats();
     };
 
-    document.getElementById('btSave').onclick = async () => {
-        const { error } = await supabaseClient.from('user_heroes').update({ talent_selections: btSelections }).eq('id', b.id);
+        document.getElementById('btSave').onclick = async () => {
+        const power_calc = calcPower(hero, b.star_level, btSelections);
+        const { error } = await supabaseClient.from('user_heroes').update({ talent_selections: btSelections, power_calc }).eq('id', b.id);
         if (error) { alert('Ошибка сохранения: ' + error.message); return; }
-        b.talent_selections = btSelections;
+        b.talent_selections = btSelections; b.power_calc = power_calc;
         modal.classList.remove('show');
         renderBarracks();
         refreshMainCounters();
