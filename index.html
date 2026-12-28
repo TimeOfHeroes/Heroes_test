@@ -1695,6 +1695,37 @@ function applyFilters() {
     filteredHeroNames = uniq(viewHeroes.map(r=>r[HERO_FIELDS.name])).sort(sortAlpha);
     updateHeroCheckboxes();
 }
+let viewMode = 'grid';
+function renderView(list) {
+    const el = document.getElementById('cards'), empty = document.getElementById('empty');
+    if (!list.length) { el.innerHTML = ''; el.classList.remove('table-mode'); empty.style.display = 'block'; return; }
+    empty.style.display = 'none';
+    if (viewMode === 'table') {
+        el.classList.add('table-mode');
+        el.innerHTML = list.map((r, i) => {
+            const st = parseInt(r[HERO_FIELDS.stars]) || 0;
+            const stars = st ? Array(st).fill('<span class="icon-star"></span>').join('') : '—';
+            return '<div class="table-row" data-idx="' + i + '">'
+                + '<span class="t-name">' + (r[HERO_FIELDS.name] || '—') + '</span>'
+                + '<span class="t-el">' + (r[HERO_FIELDS.element] || '—') + '</span>'
+                + '<span class="t-cl">' + (r[HERO_FIELDS.clazz] || '—') + '</span>'
+                + '<span class="t-st">' + stars + '</span>'
+                + '<span class="t-pow">Сила: ' + (r[HERO_FIELDS.power] || '—') + '</span></div>';
+        }).join('');
+        el.querySelectorAll('.table-row').forEach(r => r.addEventListener('click', () => openModal(parseInt(r.dataset.idx))));
+    } else {
+        el.classList.remove('table-mode');
+        renderCards(list);
+    }
+}
+function setViewMode(m) {
+    viewMode = m;
+    document.getElementById('viewGridBtn').classList.toggle('active', m === 'grid');
+    document.getElementById('viewTableBtn').classList.toggle('active', m === 'table');
+    if (viewHeroes.length) renderView(viewHeroes);
+}
+document.getElementById('viewGridBtn').addEventListener('click', () => setViewMode('grid'));
+document.getElementById('viewTableBtn').addEventListener('click', () => setViewMode('table'));
 function openModal(idx) {
     if (!viewHeroes.length) return;
     // Листание внутри модалки, открытой из казармы: остаёмся в контексте записи,
@@ -3161,38 +3192,6 @@ function attachEvents(){
         btn.dataset.tooltip = sortDirection === 'desc' ? 'Сортировка по убыванию' : 'Сортировка по возрастанию';
         applyFilters();
     });
-  let viewMode = 'grid';
-function renderView(list) {
-    const el = document.getElementById('cards'), empty = document.getElementById('empty');
-    if (!list.length) { el.innerHTML = ''; el.classList.remove('table-mode'); empty.style.display = 'block'; return; }
-    empty.style.display = 'none';
-    if (viewMode === 'table') {
-        el.classList.add('table-mode');
-        el.innerHTML = list.map((r, i) => {
-            const st = parseInt(r[HERO_FIELDS.stars]) || 0;
-            const stars = st ? Array(st).fill('<span class="icon-star"></span>').join('') : '—';
-            return '<div class="table-row" data-idx="' + i + '">'
-                + '<span class="t-name">' + (r[HERO_FIELDS.name] || '—') + '</span>'
-                + '<span class="t-el">' + (r[HERO_FIELDS.element] || '—') + '</span>'
-                + '<span class="t-cl">' + (r[HERO_FIELDS.clazz] || '—') + '</span>'
-                + '<span class="t-st">' + stars + '</span>'
-                + '<span class="t-pow">Сила: ' + (r[HERO_FIELDS.power] || '—') + '</span></div>';
-        }).join('');
-        el.querySelectorAll('.table-row').forEach(r => r.addEventListener('click', () => openModal(parseInt(r.dataset.idx))));
-    } else {
-        el.classList.remove('table-mode');
-        renderCards(list);
-    }
-}
-function setViewMode(m) {
-    viewMode = m;
-    document.getElementById('viewGridBtn').classList.toggle('active', m === 'grid');
-    document.getElementById('viewTableBtn').classList.toggle('active', m === 'table');
-    if (viewHeroes.length) renderView(viewHeroes);
-}
-document.getElementById('viewGridBtn').addEventListener('click', () => setViewMode('grid'));
-document.getElementById('viewTableBtn').addEventListener('click', () => setViewMode('table'));
-
     document.getElementById('heroSelectToggle').addEventListener('click', e => { document.getElementById('heroCheckboxes').classList.toggle('show'); e.stopPropagation(); });
     document.getElementById('deselectAllHeroes').addEventListener('click', () => { selected.heroes.clear(); updateHeroCheckboxes(); });
     document.getElementById('applyHeroSelection').addEventListener('click', () => { document.getElementById('heroCheckboxes').classList.remove('show'); applyFilters(); });
