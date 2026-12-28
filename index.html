@@ -676,8 +676,9 @@ header { position:sticky; top:48px; z-index:85; background:var(--header-bg); col
       <button class="topnav-tab dimmed" data-ttab="barracks">Казарма</button>
       <button class="topnav-tab dimmed" data-ttab="events">Составы</button>
     </div>
-      <div class="topnav-user">
+         <div class="topnav-user">
       <span id="topnavLogin">Гость</span>
+      <button id="authBtn" class="auth-btn" title="Войти">…содержимое кнопки как есть…</button>
       <button id="infoBtn" class="info-btn" title="О галерее">i</button>
       <div class="topnav-menu-wrap">
         <button id="topnavMenuBtn" class="btn btn-white" title="Меню">⋮</button>
@@ -736,14 +737,7 @@ header { position:sticky; top:48px; z-index:85; background:var(--header-bg); col
             </button>
         </div>
     </div>
-    <div class="info-btn-wrapper" style="display:flex; gap:6px; align-items:center;">
-        <button id="authBtn" class="auth-btn" title="Войти">
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
-                <circle cx="12" cy="7" r="4"></circle>
-            </svg>
-        </button>
-   </div>
+   
 </div>
 </div>
 </header>
@@ -1876,8 +1870,20 @@ async function handleLogin(e) {
         if (allHeroes.length) applyFilters();
         closeAuthModal(); e.target.reset();
         console.log('✅ Вход выполнен:', currentUser.email);
-    } catch (err) { errEl.textContent = translateAuthError(err.message); }
+        } catch (err) {
+        // Гонка Supabase: сессия могла установиться несмотря на ошибку — проверяем
+        const { data: { session } } = await supabaseClient.auth.getSession();
+        if (session) {
+            currentUser = session.user; updateAuthButton();
+            await loadBarracksForCounters();
+            if (allHeroes.length) applyFilters();
+            closeAuthModal(); e.target.reset();
+            return;
+        }
+        errEl.textContent = translateAuthError(err.message);
+    }
     finally { btn.disabled = false; btn.textContent = 'Войти'; }
+
 }
 async function handleRegister(e) {
     e.preventDefault();
@@ -1924,18 +1930,16 @@ function initAuthForms() {
     const rf = document.getElementById('registerForm'); if (rf) rf.addEventListener('submit', handleRegister);
     const ac = document.getElementById('authClose'); if (ac) ac.addEventListener('click', closeAuthModal);
     const fp = document.getElementById('forgotPasswordBtn'); if (fp) fp.addEventListener('click', () => { alert('Восстановление пароля будет доступно после подключения SMTP. Пока обратитесь к администратору.'); });
-           if (supabaseClient) supabaseClient.auth.onAuthStateChange(async (event, session) => {
+               if (supabaseClient) supabaseClient.auth.onAuthStateChange((event, session) => {
         currentUser = session ? session.user : null;
         updateAuthButton();
         updateTopnavUser();
-        if (currentUser) {
-            await loadBarracksForCounters();
-        } else {
-            barracksData = [];
-        }
+        if (currentUser) loadBarracksForCounters();
+        else barracksData = [];
         if (allHeroes.length) applyFilters();
         if (event === 'SIGNED_OUT') console.log('👋 Пользователь вышел');
     });
+
 }
   // ===== ЛК: КАЗАРМА =====
 let barracksData = [];
