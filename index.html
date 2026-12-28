@@ -472,7 +472,6 @@ header { position:sticky; top:48px; z-index:85; background:var(--header-bg); col
   .info-btn { font-size:12px; }
   .auth-btn svg { width:16px; height:16px; }
 }
-@media (max-width: 480px) { .auth-btn { width:28px; height:28px; } .auth-btn svg { width:16px; height:16px; } }
 
 
 /* ===== МОДАЛКА АУТЕНТИФИКАЦИИ ===== */
@@ -867,14 +866,7 @@ header { position:sticky; top:48px; z-index:85; background:var(--header-bg); col
         <button id="barracksViewGridBtn" class="view-mode-btn active" title="Сетка">
             <svg viewBox="0 0 24 24" fill="currentColor"><rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="8" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/><rect x="13" y="13" width="8" height="8" rx="1.5"/></svg>
         </button>
-        <button id="barracksViewTableBtn" class="view-mode-btn" title="Таблица">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/></svg>
-        </button>
-    </div>
-    <button id="addHeroToBarracksBtn" class="btn primary">+ Добавить героя</button>
-</div>
-
-
+      
         <div class="content-top-row">
             <div id="barracksCount" style="font-size:13px; opacity:0.7;"></div>
             <div class="sort-group">
@@ -1475,10 +1467,9 @@ function renderTalentTree(hero, selections, mode, tableElOverride) {
 
 
     const cn = hero[HERO_FIELDS.clazz];
-   const tableEl = tableElOverride || document.getElementById('talentTable');
-    if (!tableEl) { console.log('RENDER ABORT: tableEl is null'); return; }
+      const tableEl = tableElOverride || document.getElementById('talentTable');
+    if (!tableEl) return;
     if (!classTalents[cn]) {
-        console.log('RENDER ABORT: no classTalents for', cn);
         tableEl.innerHTML = '<p>Нет данных о талантах для этого класса</p>';
         return;
     }
@@ -2295,9 +2286,7 @@ function openBarracksHeroModal(barracksId) {
     const hero = getBarracksHeroRecord(b); if(!hero) return;
     // Дублей героя в казарме может быть несколько — модалка героя показывает ЗАПИСЬ, а не «уникального героя».
     // viewHeroes = записи казармы как есть (не схлопываем по hero_id), currentIdx = индекс ТОЙ записи, на которую кликнули.
-    viewHeroes = barracksData.map(x => getBarracksHeroRecord(x)).filter(Boolean);
-    currentIdx = viewHeroes.findIndex(h => String(h[HERO_FIELDS.id]) === String(hero[HERO_FIELDS.id]) && String(barracksData[viewHeroes.findIndex(y => String(y[HERO_FIELDS.id]) === String(hero[HERO_FIELDS.id]))]?.id) === String(b.id));
-    // проще и надёжно: индекс по id записи, а не hero_id
+        viewHeroes = barracksData.map(x => getBarracksHeroRecord(x)).filter(Boolean);
     const recIdx = barracksData.findIndex(x => String(x.id) === String(b.id));
     currentIdx = recIdx >= 0 ? recIdx : 0;
     if (currentIdx < 0) { viewHeroes = [hero]; currentIdx = 0; }
@@ -2461,8 +2450,7 @@ function openEditBarracksModal(barracksId) {
 }
 let addHeroContext = { mode:'cabinet', heroId:null };
 function initAddHeroModal() {
-  console.log('initAddHeroModal CALLED');
-    const select = document.getElementById('addHeroSelect');
+     const select = document.getElementById('addHeroSelect');
     select.innerHTML = allHeroes.slice().sort((a,b)=>a[HERO_FIELDS.name].localeCompare(b[HERO_FIELDS.name],'ru')).map(h => `<option value="${h[HERO_FIELDS.id]}">${h[HERO_FIELDS.name]} (${h[HERO_FIELDS.element]}, ${h[HERO_FIELDS.clazz]})</option>`).join('');
     function updateStars(heroId) {
         const hero = allHeroes.find(h => String(h[HERO_FIELDS.id]) === String(heroId));
@@ -2479,8 +2467,6 @@ function initAddHeroModal() {
     updateStars(parseInt(select.value));
     document.getElementById('addHeroToBarracksBtn').addEventListener('click', () => openAddHeroModal('cabinet', null));
     document.getElementById('addHeroClose').addEventListener('click', () => document.getElementById('addHeroModal').classList.remove('show'));
-    
-        console.log('addHeroSubmit handler attached');
     document.getElementById('addHeroSubmit').addEventListener('click', async () => {
         const errEl = document.getElementById('addHeroError'); errEl.textContent = '';
         let heroId;
@@ -2603,7 +2589,7 @@ function openTalentEditorForBarracks(barracksId) {
     const btTable = document.getElementById('btTalentTable');
     if (!mainTable || !btTable) return;
 
-   ;
+   
 
     // Сохраняем оригинальное содержимое
     const saved = mainTable.innerHTML;
@@ -2746,7 +2732,6 @@ function initCabinet() {
     initBarracksFilters();
       const changeLoginBtn = document.getElementById('changeLoginBtn');
     if (changeLoginBtn) changeLoginBtn.addEventListener('click', () => {
-      console.log('changeLoginBtn CLICKED');
         const cur = (currentUser.user_metadata && currentUser.user_metadata.login) || '';
         document.getElementById('changeLoginInput').value = cur;
         document.getElementById('changeLoginError').textContent = '';
@@ -2756,8 +2741,7 @@ function initCabinet() {
     if (changeLoginClose) changeLoginClose.addEventListener('click', () => {
         document.getElementById('changeLoginModal').classList.remove('show');
     });
-    const changeLoginModal = document.getElementById('changeLoginModal');
-   
+       
     const changeLoginSubmit = document.getElementById('changeLoginSubmit');
     if (changeLoginSubmit) changeLoginSubmit.addEventListener('click', async () => {
         const next = document.getElementById('changeLoginInput').value.trim();
