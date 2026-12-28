@@ -200,10 +200,9 @@ header { position:sticky; top:48px; z-index:85; background:var(--header-bg); col
   .search-and-select { grid-column:1; grid-row:2; flex-wrap:wrap; max-width:none; min-width:0; width:100%; gap:4px; }
   .search-wrapper { flex:1; min-width:60px; width:100%; }
   .search-wrapper input { height:32px; font-size:14px; padding:6px 10px; }
-  .hero-select-wrapper { width:100%; flex:none; }
-  .hero-select-btn { width:100%; text-align:center; font-size:13px; height:32px; }
-  .filter-buttons { grid-column:1; grid-row:3; justify-content:flex-start; flex:none; width:100%; gap:4px; flex-wrap:wrap; }
-  .filter-buttons .btn { font-size:12px; padding:4px 10px; height:28px; }
+    .filter-buttons { grid-column:1; grid-row:3; justify-content:flex-start; flex:none; width:100%; gap:4px; flex-wrap:nowrap; }
+  .filter-buttons .btn, .filter-buttons .hero-select-btn, .filter-buttons .mode-btn { font-size:12px; padding:4px 10px; height:28px; }
+  .filter-buttons .hero-select-btn { min-width:0; }
   .sort-group { grid-column:1; grid-row:4; justify-content:flex-end; flex:none; width:auto; gap:4px; }
   .sort-btn { width:28px; height:28px; font-size:12px; }
   .sort-select-wrapper select { font-size:12px; padding:3px 24px 3px 8px; height:28px; min-width:70px; }
@@ -215,7 +214,7 @@ header { position:sticky; top:48px; z-index:85; background:var(--header-bg); col
   .brand h1 { font-size:18px; }
   .search-wrapper input { font-size:13px; height:30px; }
   .hero-select-btn { font-size:12px; height:30px; }
-  .filter-buttons .btn { font-size:11px; padding:3px 8px; height:26px; }
+    .filter-buttons .btn, .filter-buttons .hero-select-btn, .filter-buttons .mode-btn { font-size:11px; padding:3px 6px; height:26px; }
   .sort-btn { width:26px; height:26px; font-size:11px; }
   .sort-select-wrapper select { font-size:11px; padding:2px 20px 2px 6px; height:26px; min-width:60px; }
   .info-btn-wrapper .info-btn { width:28px; height:28px; font-size:12px; }
@@ -399,7 +398,8 @@ header { position:sticky; top:48px; z-index:85; background:var(--header-bg); col
 .info-close { position:absolute; top:15px; right:15px; background:none; border:none; font-size:24px; cursor:pointer; color:var(--text-color); opacity:0.7; }
 .info-close:hover { opacity:1; }
 .content { min-height:60vh; width:100%; overflow:visible; }
-#count { margin:0 0 16px; opacity:0.7; font-size:14px; padding:6px 0; font-weight:500; }
+.content-top-row { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; margin-bottom:16px; }
+#count { margin:0; opacity:0.7; font-size:14px; padding:6px 0; font-weight:500; }
 .cards { display:grid; grid-template-columns:repeat(auto-fill, minmax(230px, 1fr)); gap:20px; width:100%; overflow:visible; }
 .card { border:none; border-radius:12px; overflow:hidden; background:var(--card-bg); display:flex; flex-direction:column; transition:all 0.3s ease; cursor:pointer; height:100%; box-shadow:0 2px 8px rgba(0,0,0,.08); background-color:var(--element-unknown); color:var(--card-text); position:relative; z-index:1; }
 .card[data-element="Синий"] { background-color:var(--element-blue); }
@@ -426,6 +426,15 @@ header { position:sticky; top:48px; z-index:85; background:var(--header-bg); col
 .toggle-abilities { background:none; border:none; font-size:11px; font-weight:600; cursor:pointer; padding:4px 6px; margin:4px auto 8px; text-decoration:underline; display:block; color:var(--text-color); opacity:0.7; transition:opacity 0.2s; }
 .toggle-abilities:hover { opacity:1; }
 .card-abilities-full { display:none; font-size:10px; padding:0 12px 8px; line-height:1.4; border-top:1px solid rgba(0,0,0,0.08); margin-top:4px; padding-top:6px; }
+#cards.table-mode { display:flex; flex-direction:column; gap:6px; }
+.table-row { display:flex; align-items:center; gap:12px; padding:10px 14px; background:var(--card-bg); border:1px solid var(--border-color); border-radius:8px; cursor:pointer; font-size:13px; }
+.table-row:hover { background:var(--secondary-color); }
+.table-row .t-name { font-weight:600; flex:1; min-width:100px; }
+.table-row .t-el, .table-row .t-cl { flex-shrink:0; opacity:0.85; }
+.table-row .t-st { flex-shrink:0; display:inline-flex; gap:2px; align-items:center; }
+.table-row .t-pow { flex-shrink:0; font-weight:600; }
+@media (max-width:640px) { .table-row .t-el, .table-row .t-cl { display:none; } }
+
   /* ===== КНОПКА АВТОРИЗАЦИИ ===== */
 .auth-btn { width:32px; height:32px; padding:0; border:1px solid var(--checkbox-border); border-radius:6px; background:var(--card-bg); color:var(--text-color); cursor:pointer; display:flex; align-items:center; justify-content:center; transition:all 0.2s; flex-shrink:0; }
 .auth-btn:hover { background:var(--secondary-color); }
@@ -657,8 +666,9 @@ header { position:sticky; top:48px; z-index:85; background:var(--header-bg); col
       <button class="topnav-tab dimmed" data-ttab="barracks">Казарма</button>
       <button class="topnav-tab dimmed" data-ttab="events">Составы</button>
     </div>
-    <div class="topnav-user">
+      <div class="topnav-user">
       <span id="topnavLogin">Гость</span>
+      <button id="infoBtn" class="info-btn" title="О галерее">i</button>
       <div class="topnav-menu-wrap">
         <button id="topnavMenuBtn" class="btn btn-white" title="Меню">⋮</button>
         <div id="topnavMenu" class="topnav-menu">
@@ -690,6 +700,10 @@ header { position:sticky; top:48px; z-index:85; background:var(--header-bg); col
     <div class="brand"></div>
     <div class="search-and-select">
         <div class="search-wrapper"><input id="searchInput" type="search" placeholder="Поиск по имени/способности"></div>
+      </div>
+     <div class="filter-buttons">
+        <button id="openFilters" class="btn primary">Фильтры</button>
+        <button id="resetAll" class="btn btn-white">Сбросить</button>
         <div class="hero-select-wrapper">
             <div class="hero-select-container">
                 <button id="heroSelectToggle" class="hero-select-btn btn-white">Выбрать из списка</button>
@@ -701,6 +715,10 @@ header { position:sticky; top:48px; z-index:85; background:var(--header-bg); col
                         <button id="applyHeroSelection" class="btn primary">Применить</button>
                     </div>
                 </div>
+               <div class="view-toggle">
+            <button id="viewGridBtn" class="mode-btn active" title="Сетка">▦</button>
+            <button id="viewTableBtn" class="mode-btn" title="Таблица">≡</button>
+                  </div>
             </div>
         </div>
     </div>
@@ -708,19 +726,7 @@ header { position:sticky; top:48px; z-index:85; background:var(--header-bg); col
         <button id="openFilters" class="btn primary">Фильтры</button>
         <button id="resetAll" class="btn btn-white">Сбросить</button>
     </div>
-    <div class="sort-group">
-        <button id="sortBtn" class="sort-btn desc" data-tooltip="Сортировка по убыванию"></button>
-        <div class="sort-select-wrapper">
-           <select id="sortSelect">
-    <option value="Герой">Имя</option>
-    <option value="Сила">Сила</option>
-    <option value="Атака">Атака</option>
-    <option value="Защита">Защита</option>
-    <option value="Жизни">Здоровье</option>
-</select>
 
-        </div>
-    </div>
     <div class="info-btn-wrapper" style="display:flex; gap:6px; align-items:center;">
         <button id="authBtn" class="auth-btn" title="Войти">
             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -728,8 +734,7 @@ header { position:sticky; top:48px; z-index:85; background:var(--header-bg); col
                 <circle cx="12" cy="7" r="4"></circle>
             </svg>
         </button>
-        <button id="infoBtn" class="info-btn">i</button>
-    </div>
+   </div>
 </div>
 </div>
 </header>
@@ -758,7 +763,22 @@ header { position:sticky; top:48px; z-index:85; background:var(--header-bg); col
 
 <div class="wrap">
 <section class="content">
-<div id="count">Загрузка...</div>
+<div class="content-top-row">
+    <div id="count">Загрузка...</div>
+    <div class="sort-group">
+        <button id="sortBtn" class="sort-btn desc" data-tooltip="Сортировка по убыванию"></button>
+        <div class="sort-select-wrapper">
+           <select id="sortSelect">
+    <option value="Герой">Имя</option>
+    <option value="Сила">Сила</option>
+    <option value="Атака">Атака</option>
+    <option value="Защита">Защита</option>
+    <option value="Жизни">Здоровье</option>
+</select>
+        </div>
+    </div>
+</div>
+
 <div id="cards" class="cards"></div>
 <div id="empty" style="display:none;">Ничего не найдено. Измените фильтры.</div>
 </section>
@@ -1101,7 +1121,7 @@ function initThemeWatch() {
     const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
     mediaQuery.addEventListener('change', function(e) {
         iconCache = {};
-        if (viewHeroes.length) renderCards(viewHeroes);
+        if (viewHeroes.length) renderView(viewHeroes);
         if (document.getElementById('modal').classList.contains('show') && currentIdx >= 0 && viewHeroes[currentIdx]) fillModal(viewHeroes[currentIdx]);
         if (document.getElementById('treePanel').classList.contains('show') && viewHeroes[currentIdx]) renderTalentTree(viewHeroes[currentIdx], currentHeroTalents, currentMode);
         console.log('🎨 Тема изменена на:', e.matches ? 'тёмную' : 'светлую');
@@ -1667,8 +1687,8 @@ function applyFilters() {
     });
     let by = document.getElementById('sortSelect').value;
     viewHeroes.sort((a,b) => { let av=a[by], bv=b[by]; let an=toNum(av), bn=toNum(bv); let cmp=(an!=null&&bn!=null)?an-bn:String(av||'').localeCompare(String(bv||''),'ru',{numeric:true}); return sortDirection==='asc'?cmp:-cmp; });
-    document.getElementById('count').textContent = 'Найдено: '+viewHeroes.length;
-    renderCards(viewHeroes);
+       document.getElementById('count').textContent = 'Найдено: '+viewHeroes.length;
+    renderView(viewHeroes);
     filteredHeroNames = uniq(viewHeroes.map(r=>r[HERO_FIELDS.name])).sort(sortAlpha);
     updateHeroCheckboxes();
 }
@@ -3128,6 +3148,38 @@ function attachEvents(){
         btn.dataset.tooltip = sortDirection === 'desc' ? 'Сортировка по убыванию' : 'Сортировка по возрастанию';
         applyFilters();
     });
+  let viewMode = 'grid';
+function renderView(list) {
+    const el = document.getElementById('cards'), empty = document.getElementById('empty');
+    if (!list.length) { el.innerHTML = ''; el.classList.remove('table-mode'); empty.style.display = 'block'; return; }
+    empty.style.display = 'none';
+    if (viewMode === 'table') {
+        el.classList.add('table-mode');
+        el.innerHTML = list.map((r, i) => {
+            const st = parseInt(r[HERO_FIELDS.stars]) || 0;
+            const stars = st ? Array(st).fill('<span class="icon-star"></span>').join('') : '—';
+            return '<div class="table-row" data-idx="' + i + '">'
+                + '<span class="t-name">' + (r[HERO_FIELDS.name] || '—') + '</span>'
+                + '<span class="t-el">' + (r[HERO_FIELDS.element] || '—') + '</span>'
+                + '<span class="t-cl">' + (r[HERO_FIELDS.clazz] || '—') + '</span>'
+                + '<span class="t-st">' + stars + '</span>'
+                + '<span class="t-pow">Сила: ' + (r[HERO_FIELDS.power] || '—') + '</span></div>';
+        }).join('');
+        el.querySelectorAll('.table-row').forEach(r => r.addEventListener('click', () => openModal(parseInt(r.dataset.idx))));
+    } else {
+        el.classList.remove('table-mode');
+        renderCards(list);
+    }
+}
+function setViewMode(m) {
+    viewMode = m;
+    document.getElementById('viewGridBtn').classList.toggle('active', m === 'grid');
+    document.getElementById('viewTableBtn').classList.toggle('active', m === 'table');
+    if (viewHeroes.length) renderView(viewHeroes);
+}
+document.getElementById('viewGridBtn').addEventListener('click', () => setViewMode('grid'));
+document.getElementById('viewTableBtn').addEventListener('click', () => setViewMode('table'));
+
     document.getElementById('heroSelectToggle').addEventListener('click', e => { document.getElementById('heroCheckboxes').classList.toggle('show'); e.stopPropagation(); });
     document.getElementById('deselectAllHeroes').addEventListener('click', () => { selected.heroes.clear(); updateHeroCheckboxes(); });
     document.getElementById('applyHeroSelection').addEventListener('click', () => { document.getElementById('heroCheckboxes').classList.remove('show'); applyFilters(); });
