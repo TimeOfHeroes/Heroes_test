@@ -395,11 +395,11 @@ header { position:sticky; top:48px; z-index:85; background:var(--header-bg); col
 .talent-cell[data-disabled="true"]:hover { transform:none; box-shadow:none; }
   #barracksList.table-mode { display:block; }
 .barracks-table { width:100%; border-collapse:collapse; font-size:13px; background:var(--card-bg); }
-.barracks-table th, .barracks-table td { padding:8px 12px; border-bottom:1px solid var(--border-color); text-align:left; white-space:nowrap; }
+.barracks-table th, .barracks-table td { padding:8px 12px; border-bottom:1px solid var(--border-color); text-align:center; white-space:nowrap; }
 .barracks-table thead th { position:sticky; top:96px; background:var(--card-bg); z-index:5; font-weight:600; box-shadow:0 2px 4px rgba(0,0,0,0.08); }
 .barracks-table tbody tr { cursor:pointer; transition:background 0.15s; }
 .barracks-table tbody tr:hover { background:var(--secondary-color); }
-.barracks-table .bt-num { text-align:right; font-weight:600; }
+.barracks-table .bt-num { font-weight:600; }
 .barracks-table .bt-name { font-weight:600; }
 @media (max-width:768px) {
     .barracks-table th, .barracks-table td { padding:6px; font-size:11px; }
@@ -448,14 +448,10 @@ header { position:sticky; top:48px; z-index:85; background:var(--header-bg); col
 .toggle-abilities { background:none; border:none; font-size:11px; font-weight:600; cursor:pointer; padding:4px 6px; margin:4px auto 8px; text-decoration:underline; display:block; color:var(--text-color); opacity:0.7; transition:opacity 0.2s; }
 .toggle-abilities:hover { opacity:1; }
 .card-abilities-full { display:none; font-size:10px; padding:0 12px 8px; line-height:1.4; border-top:1px solid rgba(0,0,0,0.08); margin-top:4px; padding-top:6px; }
-#cards.table-mode { display:flex; flex-direction:column; gap:6px; }
-.table-row { display:flex; align-items:center; gap:12px; padding:10px 14px; background:var(--card-bg); border:1px solid var(--border-color); border-radius:8px; cursor:pointer; font-size:13px; }
-.table-row:hover { background:var(--secondary-color); }
-.table-row .t-name { font-weight:600; flex:1; min-width:100px; }
-.table-row .t-el, .table-row .t-cl { flex-shrink:0; opacity:0.85; }
-.table-row .t-st { flex-shrink:0; display:inline-flex; gap:2px; align-items:center; }
-.table-row .t-pow { flex-shrink:0; font-weight:600; }
-@media (max-width:640px) { .table-row .t-el, .table-row .t-cl { display:none; } }
+#cards.table-mode { display:block; }
+#cards.table-mode .barracks-table thead th { top:56px; }
+@media (max-width:768px) { #cards.table-mode .barracks-table thead th { top:52px; } }
+
 
   /* ===== КНОПКА АВТОРИЗАЦИИ ===== */
 .auth-btn { width:32px; height:32px; padding:0; border:1px solid var(--checkbox-border); border-radius:6px; background:var(--card-bg); color:var(--text-color); cursor:pointer; display:flex; align-items:center; justify-content:center; transition:all 0.2s; flex-shrink:0; }
@@ -1745,23 +1741,35 @@ function applyFilters() {
     updateHeroCheckboxes();
 }
 let viewMode = 'grid';
+function renderGalleryTable(list) {
+    const el = document.getElementById('cards');
+    const rows = list.map((r, i) => {
+        const st = parseInt(r[HERO_FIELDS.stars]) || 0;
+        const stars = st ? Array(st).fill('<span class="icon-star"></span>').join('') : '—';
+        return `<tr data-idx="${i}">
+            <td class="bt-name">${r[HERO_FIELDS.name] || '—'}</td>
+            <td>${stars}</td>
+            <td>${r[HERO_FIELDS.element] || '—'}</td>
+            <td>${r[HERO_FIELDS.clazz] || '—'}</td>
+            <td class="bt-num">${r[HERO_FIELDS.power] || '—'}</td>
+            <td class="bt-num">${r[HERO_FIELDS.attack] || '—'}</td>
+            <td class="bt-num">${r[HERO_FIELDS.defense] || '—'}</td>
+            <td class="bt-num">${r[HERO_FIELDS.hp] || '—'}</td>
+        </tr>`;
+    }).join('');
+    el.innerHTML = `<table class="barracks-table"><thead><tr>
+        <th>Герой</th><th>Звездность</th><th>Стихия</th><th>Класс</th><th>Сила</th><th>Атака</th><th>Защита</th><th>Здоровье</th>
+    </tr></thead><tbody>${rows}</tbody></table>`;
+    el.querySelectorAll('tbody tr').forEach(tr => tr.addEventListener('click', () => openModal(parseInt(tr.dataset.idx))));
+}
+  
 function renderView(list) {
     const el = document.getElementById('cards'), empty = document.getElementById('empty');
     if (!list.length) { el.innerHTML = ''; el.classList.remove('table-mode'); empty.style.display = 'block'; return; }
     empty.style.display = 'none';
-    if (viewMode === 'table') {
+       if (viewMode === 'table') {
         el.classList.add('table-mode');
-        el.innerHTML = list.map((r, i) => {
-            const st = parseInt(r[HERO_FIELDS.stars]) || 0;
-            const stars = st ? Array(st).fill('<span class="icon-star"></span>').join('') : '—';
-            return '<div class="table-row" data-idx="' + i + '">'
-                + '<span class="t-name">' + (r[HERO_FIELDS.name] || '—') + '</span>'
-                + '<span class="t-el">' + (r[HERO_FIELDS.element] || '—') + '</span>'
-                + '<span class="t-cl">' + (r[HERO_FIELDS.clazz] || '—') + '</span>'
-                + '<span class="t-st">' + stars + '</span>'
-                + '<span class="t-pow">Сила: ' + (r[HERO_FIELDS.power] || '—') + '</span></div>';
-        }).join('');
-        el.querySelectorAll('.table-row').forEach(r => r.addEventListener('click', () => openModal(parseInt(r.dataset.idx))));
+        renderGalleryTable(list);
     } else {
         el.classList.remove('table-mode');
         renderCards(list);
