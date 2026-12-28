@@ -602,11 +602,16 @@ header { position:sticky; top:48px; z-index:85; background:var(--header-bg); col
     .slot-picker-filters { gap: 4px !important; }
 }  
 @media (max-width:768px) {
-    #cabinetBarracks .cabinet-toolbar { gap:4px; }
-    #cabinetBarracks .cabinet-search { min-width:70px; font-size:12px; }
+    #cabinetBarracks .cabinet-toolbar { flex-wrap:wrap; gap:6px; }
+    #cabinetBarracks .cabinet-search { flex:1 1 100%; width:100%; min-width:0; font-size:12px; }
     #cabinetBarracks .cabinet-toolbar .btn, #cabinetBarracks .cabinet-toolbar .hero-select-btn { font-size:12px; padding:4px 8px; height:28px; }
     #cabinetBarracks .cabinet-toolbar .view-mode-btn { width:28px; }
 }
+@media (max-width:480px) {
+    #cabinetBarracks .cabinet-toolbar .btn, #cabinetBarracks .cabinet-toolbar .hero-select-btn { font-size:11px; padding:3px 6px; height:26px; }
+    #cabinetBarracks .cabinet-toolbar .view-mode-btn { width:26px; height:26px; }
+}
+
 @media (max-width: 768px) {
     .cabinet { padding: 12px; }
     .cabinet-header { flex-direction: column; align-items: stretch; }
