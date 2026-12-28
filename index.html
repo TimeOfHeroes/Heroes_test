@@ -393,6 +393,18 @@ header { position:sticky; top:48px; z-index:85; background:var(--header-bg); col
 .talent-cell.selectable:hover { transform:scale(1.02); box-shadow:0 2px 8px rgba(0,0,0,.2); background:var(--talent-hover-bg); }
 .talent-cell[data-disabled="true"] { opacity:0.5; cursor:not-allowed; }
 .talent-cell[data-disabled="true"]:hover { transform:none; box-shadow:none; }
+  #barracksList.table-mode { display:block; }
+.barracks-table { width:100%; border-collapse:collapse; font-size:13px; background:var(--card-bg); }
+.barracks-table th, .barracks-table td { padding:8px 12px; border-bottom:1px solid var(--border-color); text-align:left; white-space:nowrap; }
+.barracks-table thead th { position:sticky; top:96px; background:var(--card-bg); z-index:5; font-weight:600; box-shadow:0 2px 4px rgba(0,0,0,0.08); }
+.barracks-table tbody tr { cursor:pointer; transition:background 0.15s; }
+.barracks-table tbody tr:hover { background:var(--secondary-color); }
+.barracks-table .bt-num { text-align:right; font-weight:600; }
+.barracks-table .bt-name { font-weight:600; }
+@media (max-width:768px) {
+    .barracks-table th, .barracks-table td { padding:6px; font-size:11px; }
+    .barracks-table thead th { top:88px; }
+}  
 @media (max-width:768px) { .tree-panel { width:340px; } .talent-cell { width:55px; height:55px; } }
 @media (max-width:480px) { .tree-panel { width:calc(100vw - 20px); max-width:none; top:auto; bottom:20px; left:10px; right:10px; transform:none; } .talent-cell { width:45px; height:45px; } .tree-header { cursor:default; } }
 .info-modal { position:fixed; inset:0; background:rgba(0,0,0,.7); display:none; align-items:center; justify-content:center; padding:20px; z-index:2001; }
@@ -488,6 +500,11 @@ header { position:sticky; top:48px; z-index:85; background:var(--header-bg); col
 .cabinet-toolbar { display:flex; gap:10px; margin-bottom:16px; flex-wrap:wrap; position:sticky; top:48px; z-index:95; background:var(--card-bg); }
 .cabinet-search { flex:1; min-width:200px; padding:8px 12px; font-size:14px; border:1px solid var(--checkbox-border); border-radius:8px; background:var(--card-bg); color:var(--text-color); }
 .cabinet-empty { text-align:center; padding:40px 20px; opacity:0.6; font-size:15px; }
+#cabinetBarracks .cabinet-toolbar { flex-wrap:nowrap; align-items:center; gap:6px; }
+#cabinetBarracks .cabinet-search { height:32px; padding:4px 12px; min-width:120px; }
+#cabinetBarracks .cabinet-toolbar .btn { height:32px; }
+#cabinetBarracks .cabinet-toolbar .hero-select-btn { min-width:0; }
+  
 
 /* Карточки казармы */
 .barracks-list { display:grid; grid-template-columns:repeat(auto-fill, minmax(200px, 1fr)); gap:16px; }
@@ -573,6 +590,12 @@ header { position:sticky; top:48px; z-index:85; background:var(--header-bg); col
     .sp-filter-select { font-size: 11px; padding: 4px 6px; }
     .slot-picker-filters { gap: 4px !important; }
 }  
+@media (max-width:768px) {
+    #cabinetBarracks .cabinet-toolbar { gap:4px; }
+    #cabinetBarracks .cabinet-search { min-width:70px; font-size:12px; }
+    #cabinetBarracks .cabinet-toolbar .btn, #cabinetBarracks .cabinet-toolbar .hero-select-btn { font-size:12px; padding:4px 8px; height:28px; }
+    #cabinetBarracks .cabinet-toolbar .view-mode-btn { width:28px; }
+}
 @media (max-width: 768px) {
     .cabinet { padding: 12px; }
     .cabinet-header { flex-direction: column; align-items: stretch; }
@@ -803,23 +826,49 @@ header { position:sticky; top:48px; z-index:85; background:var(--header-bg); col
 
     <input id="barracksSearch" type="search" placeholder="Поиск по казарме" class="cabinet-search">
     <button id="barracksFiltersBtn" class="btn">Фильтры</button>
-    <div class="sort-group">
-        <button id="barracksSortBtn" class="sort-btn desc" data-tooltip="Сортировка по убыванию"></button>
-        <div class="sort-select-wrapper">
-            <select id="barracksSortSelect">
-                <option value="Герой">Имя</option>
-                <option value="Сила">Сила</option>
-                <option value="Атака">Атака</option>
-                <option value="Защита">Защита</option>
-                <option value="Жизни">Жизни</option>
-            </select>
+    <button id="barracksResetBtn" class="btn btn-white">Сбросить</button>
+    <div class="hero-select-wrapper">
+        <div class="hero-select-container">
+            <button id="barracksHeroSelectToggle" class="hero-select-btn btn-white">Выбрать из списка</button>
+            <div id="barracksHeroCheckboxes" class="hero-checkboxes">
+                <div class="hero-checkboxes-header"><h3>Герои казармы</h3><span class="hero-selected-count" id="barracksHeroSelectedCount">0 выбрано</span></div>
+                <div class="hero-checkboxes-list" id="barracksHeroCheckboxesList"></div>
+                <div class="hero-select-actions">
+                    <button id="barracksDeselectAll" class="btn">Снять все</button>
+                    <button id="barracksApplySelection" class="btn primary">Применить</button>
+                </div>
+            </div>
         </div>
+    </div>
+    <div class="view-toggle">
+        <button id="barracksViewGridBtn" class="view-mode-btn active" title="Сетка">
+            <svg viewBox="0 0 24 24" fill="currentColor"><rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="8" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/><rect x="13" y="13" width="8" height="8" rx="1.5"/></svg>
+        </button>
+        <button id="barracksViewTableBtn" class="view-mode-btn" title="Таблица">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/></svg>
+        </button>
     </div>
     <button id="addHeroToBarracksBtn" class="btn primary">+ Добавить героя</button>
 </div>
 
-        <div id="barracksCount" style="font-size:13px; opacity:0.7; margin-bottom:12px;"></div>
+
+        <div class="content-top-row">
+            <div id="barracksCount" style="font-size:13px; opacity:0.7;"></div>
+            <div class="sort-group">
+                <button id="barracksSortBtn" class="sort-btn desc" data-tooltip="Сортировка по убыванию"></button>
+                <div class="sort-select-wrapper">
+                    <select id="barracksSortSelect">
+                        <option value="Герой">Имя</option>
+                        <option value="Сила">Сила</option>
+                        <option value="Атака">Атака</option>
+                        <option value="Защита">Защита</option>
+                        <option value="Жизни">Жизни</option>
+                    </select>
+                </div>
+            </div>
+        </div>
         <div id="barracksList" class="barracks-list"></div>
+
         <div id="barracksEmpty" class="cabinet-empty" style="display:none;">В казарме пока нет героев. Нажмите «Добавить героя».</div>
     </div>
     <div id="cabinetEvents" class="cabinet-panel">
@@ -1977,6 +2026,8 @@ let barracksData = [];
 let allHeroesById = {};
 let barracksFilters = { element:new Set(), stars:new Set(), mana:new Set(), attackType:new Set(), summon:new Set(), clazz:new Set(), tags:new Set() };
 let barracksSort = { field:'Герой', dir:'desc' };
+let barracksViewMode = 'grid';
+let barracksHeroFilter = new Set();
 let _filterContext = 'gallery';
 
 function openCabinet() {
@@ -2067,12 +2118,35 @@ async function loadBarracks() {
     refreshMainCounters();
 }
 function getBarracksHeroRecord(b) { return allHeroesById[b.hero_id]; }
+function rebuildBarracksHeroList() {
+    const box = document.getElementById('barracksHeroCheckboxesList');
+    const seen = {}, heroes = [];
+    barracksData.forEach(b => {
+        const h = getBarracksHeroRecord(b);
+        if (h && !seen[h[HERO_FIELDS.id]]) { seen[h[HERO_FIELDS.id]] = true; heroes.push(h); }
+    });
+    heroes.sort((a,b)=>a[HERO_FIELDS.name].localeCompare(b[HERO_FIELDS.name],'ru'));
+    box.innerHTML = heroes.map(h =>
+        `<label style="display:flex; align-items:center; gap:8px; padding:7px 12px; cursor:pointer; font-size:13px;"><input type="checkbox" value="${h[HERO_FIELDS.id]}" ${barracksHeroFilter.has(String(h[HERO_FIELDS.id]))?'checked':''}> <span>${h[HERO_FIELDS.name]}</span></label>`
+    ).join('') || '<div style="opacity:0.6; padding:10px;">Казарма пуста</div>';
+    box.querySelectorAll('input').forEach(cb => cb.addEventListener('change', () => {
+        if (cb.checked) barracksHeroFilter.add(cb.value); else barracksHeroFilter.delete(cb.value);
+        updateBarracksHeroCount();
+        renderBarracks();
+    }));
+    updateBarracksHeroCount();
+}
+function updateBarracksHeroCount() {
+    document.getElementById('barracksHeroSelectedCount').textContent = barracksHeroFilter.size + ' выбрано';
+}
+  
 function renderBarracks() {
     const list = document.getElementById('barracksList'), empty = document.getElementById('barracksEmpty'), countEl = document.getElementById('barracksCount');
     const search = (document.getElementById('barracksSearch').value || '').trim().toLowerCase();
     let filtered = barracksData.filter(b => {
         const hero = getBarracksHeroRecord(b); if (!hero) return false;
         if (search) { if (!hero[HERO_FIELDS.name].toLowerCase().includes(search) && !String(hero[HERO_FIELDS.abilities]||'').toLowerCase().includes(search)) return false; }
+        if (barracksHeroFilter.size && !barracksHeroFilter.has(String(b.hero_id))) return false;
         if (barracksFilters.element.size && !barracksFilters.element.has(String(hero[HERO_FIELDS.element]))) return false;
         if (barracksFilters.stars.size && !barracksFilters.stars.has(String(hero[HERO_FIELDS.stars]))) return false;
         if (barracksFilters.mana.size && !barracksFilters.mana.has(String(hero[HERO_FIELDS.mana]))) return false;
@@ -2102,7 +2176,9 @@ function renderBarracks() {
     });
     countEl.textContent = 'Героев в казарме: '+filtered.length+' (всего записей: '+barracksData.length+')';
     if (!filtered.length) { list.innerHTML=''; empty.style.display='block'; return; }
-    empty.style.display='none';
+        empty.style.display='none';
+    if (barracksViewMode === 'table') { renderBarracksTable(filtered); return; }
+    list.classList.remove('table-mode');
     list.innerHTML = filtered.map(b => {
         const hero = getBarracksHeroRecord(b); if(!hero) return '';
         const img = fileCellToUrl(hero[HERO_FIELDS.image]); const imgSrc = img?getOptimizedImageUrl(img):'';
@@ -2123,6 +2199,37 @@ function renderBarracks() {
     card.querySelector('h4').addEventListener('click', () => openBarracksHeroModal(id));
 });
 }
+ function renderBarracksTable(filtered) {
+    const list = document.getElementById('barracksList');
+    list.classList.add('table-mode');
+    const rows = filtered.map(b => {
+        const hero = getBarracksHeroRecord(b); if (!hero) return '';
+        const maxStars = parseInt(hero[HERO_FIELDS.stars]) || 5;
+        let calc;
+        try {
+            const mode = b.talent_selections && Object.keys(b.talent_selections).length ? 'manual' : 'none';
+            calc = calculateStatsWithSelections(hero, b.talent_selections || {}, mode);
+        } catch(e) {
+            calc = { attack:toNum(hero[HERO_FIELDS.attack])||0, defense:toNum(hero[HERO_FIELDS.defense])||0, hp:toNum(hero[HERO_FIELDS.hp])||0 };
+        }
+        const pw = getRecordPower(b);
+        return `<tr data-id="${b.id}">
+            <td class="bt-name">${hero[HERO_FIELDS.name]}</td>
+            <td>${b.star_level}/${maxStars}★</td>
+            <td>${hero[HERO_FIELDS.element]||'—'}</td>
+            <td>${hero[HERO_FIELDS.clazz]||'—'}</td>
+            <td class="bt-num">${pw!=null?pw:'—'}</td>
+            <td class="bt-num">${calc.attack}</td>
+            <td class="bt-num">${calc.defense}</td>
+            <td class="bt-num">${calc.hp}</td>
+        </tr>`;
+    }).join('');
+    list.innerHTML = `<table class="barracks-table"><thead><tr>
+        <th>Герой</th><th>Звездность</th><th>Стихия</th><th>Класс</th><th>Сила</th><th>Атака</th><th>Защита</th><th>Здоровье</th>
+    </tr></thead><tbody>${rows}</tbody></table>`;
+    list.querySelectorAll('tbody tr').forEach(tr => tr.addEventListener('click', () => openBarracksHeroModal(tr.dataset.id)));
+}
+ 
 function renderBarracksStats(hero, b) {
     let calc;
     try {
@@ -2564,6 +2671,30 @@ function initCabinet() {
             bsb.dataset.tooltip = barracksSort.dir === 'desc' ? 'Сортировка по убыванию' : 'Сортировка по возрастанию';
             renderBarracks();
         });
+        // Сброс фильтров и поиска казармы
+    document.getElementById('barracksResetBtn').addEventListener('click', () => {
+        Object.keys(barracksFilters).forEach(k => barracksFilters[k].clear());
+        barracksHeroFilter.clear();
+        document.getElementById('barracksSearch').value = '';
+        rebuildBarracksHeroList();
+        renderBarracks();
+    });
+
+    // Выпадашка «Выбрать из списка» — герои казармы
+    const bhToggle = document.getElementById('barracksHeroSelectToggle');
+    const bhBox = document.getElementById('barracksHeroCheckboxes');
+    bhToggle.addEventListener('click', () => { rebuildBarracksHeroList(); bhBox.classList.toggle('show'); });
+    document.addEventListener('click', e => {
+        if (!bhToggle.contains(e.target) && !bhBox.contains(e.target)) bhBox.classList.remove('show');
+    });
+    document.getElementById('barracksDeselectAll').addEventListener('click', () => { barracksHeroFilter.clear(); rebuildBarracksHeroList(); renderBarracks(); });
+    document.getElementById('barracksApplySelection').addEventListener('click', () => bhBox.classList.remove('show'));
+
+    // Переключатель вида
+    const bvg = document.getElementById('barracksViewGridBtn'), bvt = document.getElementById('barracksViewTableBtn');
+    bvg.addEventListener('click', () => { barracksViewMode = 'grid'; bvg.classList.add('active'); bvt.classList.remove('active'); renderBarracks(); });
+    bvt.addEventListener('click', () => { barracksViewMode = 'table'; bvt.classList.add('active'); bvg.classList.remove('active'); renderBarracks(); });
+  
     }
     initAddHeroModal();
 
