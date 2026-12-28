@@ -406,8 +406,7 @@ header { position:sticky; top:48px; z-index:85; background:var(--header-bg); col
 .barracks-table .bt-name { font-weight:600; }
 @media (max-width:768px) {
     .barracks-table th, .barracks-table td { padding:6px; font-size:11px; }
-    .barracks-table thead th { top:88px; }
-}  
+}
 @media (max-width:768px) { .tree-panel { width:340px; } .talent-cell { width:55px; height:55px; } }
 @media (max-width:480px) { .tree-panel { width:calc(100vw - 20px); max-width:none; top:auto; bottom:20px; left:10px; right:10px; transform:none; } .talent-cell { width:45px; height:45px; } .tree-header { cursor:default; } }
 .info-modal { position:fixed; inset:0; background:rgba(0,0,0,.7); display:none; align-items:center; justify-content:center; padding:20px; z-index:2001; }
@@ -458,7 +457,23 @@ header { position:sticky; top:48px; z-index:85; background:var(--header-bg); col
 .auth-btn:hover { background:var(--secondary-color); }
 .auth-btn svg { width:18px; height:18px; display:block; }
 .auth-btn.logged-in { border-color:#227BBC; color:#227BBC; }
+@media (max-width: 768px) {
+  .topnav-inner { gap:6px; padding:0 10px; }
+  .topnav-tabs { gap:2px; }
+  .topnav-tab { padding:8px 10px; font-size:13px; }
+  .topnav-user { gap:6px; }
+  #topnavLogin { display:none; }
+  .auth-btn { width:32px; height:32px; padding:0; }
+  .info-btn { width:32px; height:32px; padding:0; font-size:14px; }
+}
+@media (max-width: 480px) {
+  .topnav-tab { padding:8px 6px; font-size:12px; }
+  .auth-btn, .info-btn { width:28px; height:28px; }
+  .info-btn { font-size:12px; }
+  .auth-btn svg { width:16px; height:16px; }
+}
 @media (max-width: 480px) { .auth-btn { width:28px; height:28px; } .auth-btn svg { width:16px; height:16px; } }
+
 
 /* ===== МОДАЛКА АУТЕНТИФИКАЦИИ ===== */
 .auth-modal { position:fixed; inset:0; background:rgba(0,0,0,.7); display:none; align-items:center; justify-content:center; padding:20px; z-index:2002; }
