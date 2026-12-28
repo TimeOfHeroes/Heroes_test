@@ -533,6 +533,7 @@ header { position:sticky; top:48px; z-index:85; background:var(--header-bg); col
 .team-card { background:var(--card-bg); border:1px solid var(--border-color); border-radius:12px; padding:12px 14px; }
 .team-card .team-card-head { display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; }
 .team-card .team-card-head h4 { margin:0; font-size:14px; }
+.team-card-head .team-pow { margin-left:auto; font-size:13px; font-weight:600; color:var(--text-color); opacity:0.75; white-space:nowrap; }
 .slot-picker-list { display:grid; grid-template-columns:repeat(auto-fill, minmax(150px, 1fr)); gap:8px; max-height:340px; overflow-y:auto; }
 .slot-picker-item { display:flex; align-items:center; gap:8px; padding:6px; border:1px solid var(--border-color); border-radius:8px; cursor:pointer; transition:background 0.15s; }
 .slot-picker-item:hover { background:var(--secondary-color); }
@@ -548,6 +549,7 @@ header { position:sticky; top:48px; z-index:85; background:var(--header-bg); col
     color: var(--text-color);
     cursor: pointer;
 }
+@media (max-width:640px){ .team-card-head .team-pow { font-size:12px; } }
 @media (max-width: 480px) {
     .sp-filter-select { font-size: 11px; padding: 4px 6px; }
     .slot-picker-filters { gap: 4px !important; }
@@ -2808,6 +2810,7 @@ function getTeamPower(cells) {
 function renderEventView() {
     const defCells = eventTeamsData.filter(t => t.is_defense);
   const defPow = getTeamPower(defCells);
+  const powBadge = p => p != null ? '<span class="team-pow">Сила команды: ' + p + '</span>' : '';
     const hasDefense = defCells.length > 0 || draftTeams.includes('defense');
     const normal = {};
     eventTeamsData.filter(t => !t.is_defense).forEach(t => { if(!normal[t.team_index]) normal[t.team_index]=[]; normal[t.team_index].push(t); });
@@ -2828,7 +2831,7 @@ function renderEventView() {
         const defComment = defCells.length && defCells[0].comment ? escapeHtml(defCells[0].comment) : '';
         html += `<div class="team-card" data-team-index="defense" style="border:2px solid #e03131; ...">
     <div class="team-card-head">
-        <h4 style="color:#e03131;">Команда обороны (КО)${defPow != null ? ' <span style="font-weight:600; font-size:13px; color:var(--text-color);">⚡ ' + defPow + '</span>' : ''}</h4>
+        <div class="team-card-head"><h4 style="color:#e03131;">Команда обороны (КО)</h4>${powBadge(defPow)}</div>
     </div>
             <div class="team-comment-row" style="margin-bottom:8px;">
                 <input type="text" class="team-comment-input" data-team-index="defense" placeholder="Комментарий к КО" value="${defComment}" style="width:100%; padding:6px 10px; font-size:12px; border:1px solid var(--checkbox-border); border-radius:6px; background:var(--card-bg); color:var(--text-color);">
@@ -2842,7 +2845,7 @@ function renderEventView() {
         const firstCell = slots[0];
         const comment = firstCell && firstCell.comment ? escapeHtml(firstCell.comment) : '';
         html += `<div class="team-card" data-team-index="${idx}">
-    <div class="team-card-head"><h4>Команда ${idx}${teamPow != null ? ' <span style="font-weight:600; font-size:13px; opacity:0.85;">⚡ ' + teamPow + '</span>' : ''}</h4></div>
+   <div class="team-card-head"><h4>Команда ${idx}</h4>${powBadge(teamPow)}</div>
             <div class="team-comment-row" style="margin-bottom:8px;">
                 <input type="text" class="team-comment-input" data-team-index="${idx}" placeholder="Комментарий (добив, манорезы, финиш мастера и т.д.)" value="${comment}" style="width:100%; padding:6px 10px; font-size:12px; border:1px solid var(--checkbox-border); border-radius:6px; background:var(--card-bg); color:var(--text-color);">
             </div>
