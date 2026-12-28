@@ -2071,24 +2071,22 @@ function switchCabinetTab(tab) {
     document.getElementById('cabinetEvents').classList.toggle('active', tab === 'events');
     if (tab === 'events' && currentEventId) closeEventView();
 }
-
+function sanitizeBarracksRec(b) {
+    const hero = allHeroesById[b.hero_id];
+    if (!hero) return;
+    const max = parseInt(hero[HERO_FIELDS.stars]) || 5;
+    if (b.star_level > max) b.star_level = max;
+    const isMax = (b.star_level === max) && (b.skill_level === '8/8');
+    if (!isMax && b.talent_selections && Object.keys(b.talent_selections).length > 0) {
+        b.talent_selections = {};
+    }
+}
 async function loadBarracks() {
     if (!supabaseClient || !currentUser) return;
     const { data, error } = await supabaseClient.from('user_heroes').select('*').order('created_at', { ascending: true });
     if (error) { console.error('Ошибка загрузки казармы:', error); return; }
     barracksData = data || [];
-    barracksData.forEach(b => {
-    const hero = allHeroes.find(h => String(h[HERO_FIELDS.id]) === String(b.hero_id));
-    if (hero) {
-        const max = parseInt(hero[HERO_FIELDS.stars]) || 5;
-        if (b.star_level > max) b.star_level = max;
-        // Если звёзды/навык не максимум, а таланты есть — очищаем (на клиенте, без записи в БД)
-        const isMax = (b.star_level === max) && (b.skill_level === '8/8');
-        if (!isMax && b.talent_selections && Object.keys(b.talent_selections).length > 0) {
-            b.talent_selections = {};
-        }
-    }
-});
+        barracksData.forEach(sanitizeBarracksRec);
       // Одноразовая дозапись силы для старых записей без power
         const missingPower = barracksData.filter(b => b.power == null || b.power === '');
     if (missingPower.length) {
@@ -2105,7 +2103,7 @@ async function loadBarracks() {
         await Promise.all(missingPC.map(b => {
             const h = allHeroesById[b.hero_id];
             if (!h) return Promise.resolve();
-            const p = calcPower(h, b.star_level, b.talent_selections, b.skill_level || {});
+            const p = calcPower(h, b.star_level, b.talent_selections, b.skill_level);
             b.power_calc = p;
             return supabaseClient.from('user_heroes').update({ power_calc: p }).eq('id', b.id);
         }));
@@ -2118,10 +2116,11 @@ async function loadBarracks() {
     if (!supabaseClient || !currentUser) return;
     const { data, error } = await supabaseClient.from('user_heroes').select('*').order('created_at', { ascending: true });
     if (error) { console.error('Ошибка загрузки казармы для счётчиков:', error); return; }
-    barracksData = data || [];
+       barracksData = data || [];
     if (!Object.keys(allHeroesById).length) {
         allHeroes.forEach(h => { allHeroesById[h[HERO_FIELDS.id]] = h; });
     }
+    barracksData.forEach(sanitizeBarracksRec);
     // Если карточки уже отрендерены — обновляем счётчики; иначе renderCards сделает это при следующем вызове
     refreshMainCounters();
 }
@@ -2405,7 +2404,7 @@ function openEditBarracksModal(barracksId) {
             skill_level: b.skill_level,
             talent_selections: b.talent_selections || {},
             power: (b.power!=null && b.power!=='') ? b.power : (toNum(hero[HERO_FIELDS.power])||0),
-            power_calc: calcPower(hero, b.star_level, b.talent_selections, b.skill_level || {})
+            power_calc: calcPower(hero, b.star_level, b.talent_selections, b.skill_level)
         }).select().single();
         if (error) { document.getElementById('ebError').textContent = error.message; return; }
         barracksData.push(data);
@@ -2643,7 +2642,7 @@ function openTalentEditorForBarracks(barracksId) {
     };
 
         document.getElementById('btSave').onclick = async () => {
-        const power_calc = calcPower(hero, b.star_level, btSelections);
+        const power_calc = calcPower(hero, b.star_level, btSelections, b.skill_level);
         const { error } = await supabaseClient.from('user_heroes').update({ talent_selections: btSelections, power_calc }).eq('id', b.id);
         if (error) { alert('Ошибка сохранения: ' + error.message); return; }
         b.talent_selections = btSelections; b.power_calc = power_calc;
@@ -2995,9 +2994,13 @@ async function loadEventTeams() {
 }
   function getRecordPower(hr) {
     if (!hr) return null;
-    if (hr.power_calc != null && hr.power_calc !== '') return Number(hr.power_calc);
     const hero = allHeroesById[hr.hero_id];
-    return hero ? toNum(hero[HERO_FIELDS.power]) : null;
+    if (!hero) return null;
+    try {
+        return Math.round(calcPower(hero, hr.star_level, hr.talent_selections || {}, hr.skill_level));
+    } catch(e) {
+        return toNum(hero[HERO_FIELDS.power]);
+    }
 }
 function getTeamPower(cells) {
     let sum = 0, any = false;
