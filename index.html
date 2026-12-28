@@ -652,6 +652,9 @@ header { position:sticky; top:48px; z-index:85; background:var(--header-bg); col
 .topnav-menu.show { display:flex; }
 .topnav-menu button { padding:10px 14px; border:none; background:none; text-align:left; font-size:13px; cursor:pointer; color:var(--text-color); }
 .topnav-menu button:hover { background:var(--secondary-color); }
+.user-menu-head { padding:10px 14px; border-bottom:1px solid var(--border-color); font-size:13px; font-weight:600; }
+.user-menu-head span { display:block; max-width:200px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.user-menu-head + button { margin-top:4px; }
 #barracksTalentModal .dialog {
   height: 85vh;
   max-height: 85vh;
@@ -697,7 +700,16 @@ header { position:sticky; top:48px; z-index:85; background:var(--header-bg); col
     </div>
          <div class="topnav-user">
       <span id="topnavLogin">Гость</span>
-            <button id="authBtn" class="auth-btn" title="Войти"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6 8-6s8 2 8 6"/></svg></button>
+                  <div class="topnav-menu-wrap">
+        <button id="authBtn" class="auth-btn" title="Войти"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6 8-6s8 2 8 6"/></svg></button>
+        <div id="userMenu" class="topnav-menu">
+          <div class="user-menu-head"><span id="umLogin">Гость</span></div>
+          <button id="umBarracks">Казарма</button>
+          <button id="umEvents">Составы</button>
+          <button id="umChangeLogin">Сменить логин</button>
+          <button id="umLogout">Выйти</button>
+        </div>
+      </div>
       <button id="infoBtn" class="info-btn" title="О галерее">i</button>
       <div class="topnav-menu-wrap">
         <button id="topnavMenuBtn" class="btn btn-white" title="Меню">⋮</button>
@@ -1928,7 +1940,20 @@ function updateAuthButton() {
 }
 function initAuthButton() {
     const btn = document.getElementById('authBtn'); if (!btn) return;
-    btn.addEventListener('click', () => { if (currentUser) openCabinet(); else openAuthModal('login'); });
+    const menu = document.getElementById('userMenu');
+    btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (!currentUser) { openAuthModal('login'); return; }
+        const login = currentUser.user_metadata && currentUser.user_metadata.login;
+        document.getElementById('umLogin').textContent = login || currentUser.email || 'Пользователь';
+        menu.classList.toggle('show');
+    });
+    document.addEventListener('click', () => menu.classList.remove('show'));
+    const close = () => menu.classList.remove('show');
+    document.getElementById('umBarracks').addEventListener('click', () => { close(); switchTopTab('barracks'); });
+    document.getElementById('umEvents').addEventListener('click', () => { close(); switchTopTab('events'); });
+    document.getElementById('umChangeLogin').addEventListener('click', () => { close(); document.getElementById('changeLoginBtn').click(); });
+    document.getElementById('umLogout').addEventListener('click', () => { close(); document.getElementById('logoutBtn').click(); });
 }
 function openAuthModal(tab = 'login') {
     const modal = document.getElementById('authModal'); if (!modal) return;
