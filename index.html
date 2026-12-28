@@ -448,7 +448,7 @@ header { position:sticky; top:48px; z-index:85; background:var(--header-bg); col
   /* ===== КНОПКА АВТОРИЗАЦИИ ===== */
 .auth-btn { width:32px; height:32px; padding:0; border:1px solid var(--checkbox-border); border-radius:6px; background:var(--card-bg); color:var(--text-color); cursor:pointer; display:flex; align-items:center; justify-content:center; transition:all 0.2s; flex-shrink:0; }
 .auth-btn:hover { background:var(--secondary-color); }
-.auth-btn svg { display:block; }
+.auth-btn svg { width:18px; height:18px; display:block; }
 .auth-btn.logged-in { border-color:#227BBC; color:#227BBC; }
 @media (max-width: 480px) { .auth-btn { width:28px; height:28px; } .auth-btn svg { width:16px; height:16px; } }
 
@@ -678,7 +678,7 @@ header { position:sticky; top:48px; z-index:85; background:var(--header-bg); col
     </div>
          <div class="topnav-user">
       <span id="topnavLogin">Гость</span>
-      <button id="authBtn" class="auth-btn" title="Войти">…содержимое кнопки как есть…</button>
+            <button id="authBtn" class="auth-btn" title="Войти"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6 8-6s8 2 8 6"/></svg></button>
       <button id="infoBtn" class="info-btn" title="О галерее">i</button>
       <div class="topnav-menu-wrap">
         <button id="topnavMenuBtn" class="btn btn-white" title="Меню">⋮</button>
