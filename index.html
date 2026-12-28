@@ -702,10 +702,8 @@ header { position:sticky; top:48px; z-index:85; background:var(--header-bg); col
       <span id="topnavLogin">Гость</span>
                   <div class="topnav-menu-wrap">
         <button id="authBtn" class="auth-btn" title="Войти"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6 8-6s8 2 8 6"/></svg></button>
-        <div id="userMenu" class="topnav-menu">
+                <div id="userMenu" class="topnav-menu">
           <div class="user-menu-head"><span id="umLogin">Гость</span></div>
-          <button id="umBarracks">Казарма</button>
-          <button id="umEvents">Составы</button>
           <button id="umChangeLogin">Сменить логин</button>
           <button id="umLogout">Выйти</button>
         </div>
@@ -1941,9 +1939,7 @@ function initAuthButton() {
         menu.classList.toggle('show');
     });
     document.addEventListener('click', () => menu.classList.remove('show'));
-    const close = () => menu.classList.remove('show');
-    document.getElementById('umBarracks').addEventListener('click', () => { close(); switchTopTab('barracks'); });
-    document.getElementById('umEvents').addEventListener('click', () => { close(); switchTopTab('events'); });
+        const close = () => menu.classList.remove('show');
     document.getElementById('umChangeLogin').addEventListener('click', () => { close(); document.getElementById('changeLoginBtn').click(); });
     document.getElementById('umLogout').addEventListener('click', () => { close(); document.getElementById('logoutBtn').click(); });
 }
