@@ -394,9 +394,12 @@ header { position:sticky; top:48px; z-index:85; background:var(--header-bg); col
 .talent-cell[data-disabled="true"] { opacity:0.5; cursor:not-allowed; }
 .talent-cell[data-disabled="true"]:hover { transform:none; box-shadow:none; }
   #barracksList.table-mode { display:block; }
-.barracks-table { width:100%; border-collapse:collapse; font-size:13px; background:var(--card-bg); }
+.table-scroll { overflow:auto; max-height:calc(100vh - 160px); -webkit-overflow-scrolling:touch; }
+.table-scroll::-webkit-scrollbar { height:8px; width:8px; }
+.table-scroll::-webkit-scrollbar-thumb { background:var(--border-color); border-radius:4px; }
+.barracks-table { width:100%; min-width:680px; border-collapse:collapse; font-size:13px; background:var(--card-bg); }
 .barracks-table th, .barracks-table td { padding:8px 12px; border-bottom:1px solid var(--border-color); text-align:center; white-space:nowrap; }
-.barracks-table thead th { position:sticky; top:96px; background:var(--card-bg); z-index:5; font-weight:600; box-shadow:0 2px 4px rgba(0,0,0,0.08); }
+.barracks-table thead th { position:sticky; top:0; background:var(--card-bg); z-index:5; font-weight:600; box-shadow:0 2px 4px rgba(0,0,0,0.08); }
 .barracks-table tbody tr { cursor:pointer; transition:background 0.15s; }
 .barracks-table tbody tr:hover { background:var(--secondary-color); }
 .barracks-table .bt-num { font-weight:600; }
@@ -449,9 +452,6 @@ header { position:sticky; top:48px; z-index:85; background:var(--header-bg); col
 .toggle-abilities:hover { opacity:1; }
 .card-abilities-full { display:none; font-size:10px; padding:0 12px 8px; line-height:1.4; border-top:1px solid rgba(0,0,0,0.08); margin-top:4px; padding-top:6px; }
 #cards.table-mode { display:block; }
-#cards.table-mode .barracks-table thead th { top:56px; }
-@media (max-width:768px) { #cards.table-mode .barracks-table thead th { top:52px; } }
-
 
   /* ===== КНОПКА АВТОРИЗАЦИИ ===== */
 .auth-btn { width:32px; height:32px; padding:0; border:1px solid var(--checkbox-border); border-radius:6px; background:var(--card-bg); color:var(--text-color); cursor:pointer; display:flex; align-items:center; justify-content:center; transition:all 0.2s; flex-shrink:0; }
@@ -1759,9 +1759,9 @@ function renderGalleryTable(list) {
             <td class="bt-num">${r[HERO_FIELDS.hp] || '—'}</td>
         </tr>`;
     }).join('');
-    el.innerHTML = `<table class="barracks-table"><thead><tr>
+    el.innerHTML = `<div class="table-scroll"><table class="barracks-table"><thead><tr>
         <th>Герой</th><th>Звездность</th><th>Стихия</th><th>Класс</th><th>Сила</th><th>Атака</th><th>Защита</th><th>Здоровье</th>
-    </tr></thead><tbody>${rows}</tbody></table>`;
+    </tr></thead><tbody>${rows}</tbody></table></div>`;
     el.querySelectorAll('tbody tr').forEach(tr => tr.addEventListener('click', () => openModal(parseInt(tr.dataset.idx))));
 }
   
