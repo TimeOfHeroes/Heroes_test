@@ -863,11 +863,16 @@ header { position:sticky; top:48px; z-index:85; background:var(--header-bg); col
         </div>
     </div>
     <div class="view-toggle">
-        <button id="barracksViewGridBtn" class="view-mode-btn active" title="Сетка">
+               <button id="barracksViewGridBtn" class="view-mode-btn active" title="Сетка">
             <svg viewBox="0 0 24 24" fill="currentColor"><rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="8" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/><rect x="13" y="13" width="8" height="8" rx="1.5"/></svg>
         </button>
-      
+        <button id="barracksViewTableBtn" class="view-mode-btn" title="Таблица">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/></svg>
+        </button>
+    </div>
+    </div>
         <div class="content-top-row">
+
             <div id="barracksCount" style="font-size:13px; opacity:0.7;"></div>
             <div class="sort-group">
                 <button id="barracksSortBtn" class="sort-btn desc" data-tooltip="Сортировка по убыванию"></button>
