@@ -710,15 +710,7 @@ header { position:sticky; top:48px; z-index:85; background:var(--header-bg); col
           <button id="umLogout">Выйти</button>
         </div>
       </div>
-      <button id="infoBtn" class="info-btn" title="О галерее">i</button>
-      <div class="topnav-menu-wrap">
-        <button id="topnavMenuBtn" class="btn btn-white" title="Меню">⋮</button>
-        <div id="topnavMenu" class="topnav-menu">
-          <button id="tnLogin">Войти</button>
-          <button id="tnChangeLogin">Сменить логин</button>
-          <button id="tnLogout">Выйти</button>
-        </div>
-      </div>
+           <button id="infoBtn" class="info-btn" title="О галерее">i</button>
     </div>
   </div>
 </nav>
@@ -2788,25 +2780,13 @@ function updateTopnavUser() {
     if (currentUser) {
         const login = currentUser.user_metadata && currentUser.user_metadata.login;
         loginEl.textContent = login || currentUser.email || 'Пользователь';
-        document.getElementById('tnLogin').style.display = 'none';
-        document.getElementById('tnChangeLogin').style.display = '';
-        document.getElementById('tnLogout').style.display = '';
     } else {
         loginEl.textContent = 'Гость';
-        document.getElementById('tnLogin').style.display = '';
-        document.getElementById('tnChangeLogin').style.display = 'none';
-        document.getElementById('tnLogout').style.display = 'none';
     }
 }
+
 function initTopnav() {
     document.querySelectorAll('.topnav-tab').forEach(t => t.addEventListener('click', () => switchTopTab(t.dataset.ttab)));
-    const menu = document.getElementById('topnavMenu');
-    document.getElementById('topnavMenuBtn').addEventListener('click', (e) => { e.stopPropagation(); menu.classList.toggle('show'); });
-    document.addEventListener('click', () => menu.classList.remove('show'));
-    document.getElementById('tnLogin').addEventListener('click', () => { menu.classList.remove('show'); openAuthModal('login'); });
-    // Переиспользуем существующие обработчики кабинета
-    document.getElementById('tnChangeLogin').addEventListener('click', () => { menu.classList.remove('show'); document.getElementById('changeLoginBtn').click(); });
-    document.getElementById('tnLogout').addEventListener('click', () => { menu.classList.remove('show'); document.getElementById('logoutBtn').click(); });
     document.getElementById('guestModalClose').addEventListener('click', () => document.getElementById('guestModal').classList.remove('show'));
     document.getElementById('guestLoginBtn').addEventListener('click', () => { document.getElementById('guestModal').classList.remove('show'); openAuthModal('login'); });
     document.getElementById('guestRegisterBtn').addEventListener('click', () => { document.getElementById('guestModal').classList.remove('show'); openAuthModal('register'); });
