@@ -146,7 +146,7 @@ header { position:sticky; top:48px; z-index:85; background:var(--header-bg); col
 .search-wrapper input:focus { outline:none; border-color:var(--primary-color); box-shadow:0 0 0 2px rgba(10,119,0,0.1); }
 .hero-select-wrapper { flex-shrink:0; position:relative; }
 .hero-select-container { position:relative; }
-.hero-select-btn { padding:5px 12px; font-size:13px; border:none; border-radius:6px; background:#227BBC; color:#fff; cursor:pointer; transition:all 0.2s; font-weight:500; white-space:nowrap; min-width:110px; height:32px; }
+.hero-select-btn { padding:5px 12px; font-size:13px; border:none; border-radius:6px; background:#227BBC; color:#fff; cursor:pointer; transition:all 0.2s; font-weight:500; white-space:nowrap; height:32px; }
 .hero-select-btn:hover { background:#1a5f9a; }
 .hero-select-btn.btn-white { background:#ffffff !important; color:#111111 !important; border:1px solid #cccccc !important; }
 .hero-select-btn.btn-white:hover { background:#f0f0f0 !important; border-color:#aaaaaa !important; }
@@ -166,8 +166,17 @@ header { position:sticky; top:48px; z-index:85; background:var(--header-bg); col
 .hero-checkbox-item label { flex:1; cursor:pointer; font-size:13px; }
 .hero-select-actions { display:flex; gap:6px; padding:8px 12px; border-top:1px solid var(--border-color); flex-shrink:0; background:var(--card-bg); }
 .hero-select-actions .btn { flex:1; font-size:12px; padding:6px; height:30px; }
-.filter-buttons { display:flex; gap:4px; align-items:center; flex-shrink:0; }
+.filter-buttons { display:flex; gap:4px; align-items:center; flex-wrap:nowrap; flex-shrink:0; }
 .btn { padding:5px 12px; font-size:13px; border:1px solid var(--checkbox-border); border-radius:6px; background:var(--card-bg); color:var(--text-color); cursor:pointer; transition:all 0.2s; font-weight:500; white-space:nowrap; height:32px; }
+.view-toggle { display:flex; gap:4px; flex-shrink:0; }
+.view-mode-btn { width:32px; height:32px; padding:0; border:1px solid var(--checkbox-border); border-radius:6px; background:var(--card-bg); color:var(--text-color); cursor:pointer; display:inline-flex; align-items:center; justify-content:center; transition:all 0.2s; flex-shrink:0; }
+.view-mode-btn:hover { background:var(--secondary-color); }
+.view-mode-btn.active { background:#227BBC; color:#fff; border-color:#227BBC; }
+.view-mode-btn svg { width:16px; height:16px; display:block; }
+@media (prefers-color-scheme: dark) {
+  .view-mode-btn { background:#3d3d3d; color:#eeeeee; border:1px solid #555555; }
+  .view-mode-btn:hover { background:#4d4d4d; }
+}
 .btn:hover { background:var(--secondary-color); }
 .btn.primary { background:#227BBC; color:#fff; border-color:#227BBC; }
 .btn.primary:hover { background:#1a5f9a; }
@@ -201,7 +210,8 @@ header { position:sticky; top:48px; z-index:85; background:var(--header-bg); col
   .search-wrapper { flex:1; min-width:60px; width:100%; }
   .search-wrapper input { height:32px; font-size:14px; padding:6px 10px; }
     .filter-buttons { grid-column:1; grid-row:3; justify-content:flex-start; flex:none; width:100%; gap:4px; flex-wrap:nowrap; }
-  .filter-buttons .btn, .filter-buttons .hero-select-btn, .filter-buttons .mode-btn { font-size:12px; padding:4px 10px; height:28px; }
+   .filter-buttons .btn, .filter-buttons .hero-select-btn, .filter-buttons .view-mode-btn { font-size:12px; padding:4px 8px; height:28px; }
+  .filter-buttons .view-mode-btn { width:28px; }
   .filter-buttons .hero-select-btn { min-width:0; }
   .sort-group { grid-column:1; grid-row:4; justify-content:flex-end; flex:none; width:auto; gap:4px; }
   .sort-btn { width:28px; height:28px; font-size:12px; }
@@ -213,8 +223,8 @@ header { position:sticky; top:48px; z-index:85; background:var(--header-bg); col
   .top-bar { gap:4px 6px; }
   .brand h1 { font-size:18px; }
   .search-wrapper input { font-size:13px; height:30px; }
-  .hero-select-btn { font-size:12px; height:30px; }
-    .filter-buttons .btn, .filter-buttons .hero-select-btn, .filter-buttons .mode-btn { font-size:11px; padding:3px 6px; height:26px; }
+   .filter-buttons .btn, .filter-buttons .hero-select-btn, .filter-buttons .view-mode-btn { font-size:11px; padding:3px 6px; height:26px; }
+  .filter-buttons .view-mode-btn { width:26px; height:26px; }
   .sort-btn { width:26px; height:26px; font-size:11px; }
   .sort-select-wrapper select { font-size:11px; padding:2px 20px 2px 6px; height:26px; min-width:60px; }
   .info-btn-wrapper .info-btn { width:28px; height:28px; font-size:12px; }
@@ -700,8 +710,8 @@ header { position:sticky; top:48px; z-index:85; background:var(--header-bg); col
     <div class="brand"></div>
     <div class="search-and-select">
         <div class="search-wrapper"><input id="searchInput" type="search" placeholder="Поиск по имени/способности"></div>
-      </div>
-     <div class="filter-buttons">
+    </div>
+    <div class="filter-buttons">
         <button id="openFilters" class="btn primary">Фильтры</button>
         <button id="resetAll" class="btn btn-white">Сбросить</button>
         <div class="hero-select-wrapper">
@@ -715,18 +725,17 @@ header { position:sticky; top:48px; z-index:85; background:var(--header-bg); col
                         <button id="applyHeroSelection" class="btn primary">Применить</button>
                     </div>
                 </div>
-               <div class="view-toggle">
-            <button id="viewGridBtn" class="mode-btn active" title="Сетка">▦</button>
-            <button id="viewTableBtn" class="mode-btn" title="Таблица">≡</button>
-                  </div>
             </div>
         </div>
+        <div class="view-toggle">
+            <button id="viewGridBtn" class="view-mode-btn active" title="Сетка">
+                <svg viewBox="0 0 24 24" fill="currentColor"><rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="8" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/><rect x="13" y="13" width="8" height="8" rx="1.5"/></svg>
+            </button>
+            <button id="viewTableBtn" class="view-mode-btn" title="Таблица">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/></svg>
+            </button>
+        </div>
     </div>
-    <div class="filter-buttons">
-        <button id="openFilters" class="btn primary">Фильтры</button>
-        <button id="resetAll" class="btn btn-white">Сбросить</button>
-    </div>
-
     <div class="info-btn-wrapper" style="display:flex; gap:6px; align-items:center;">
         <button id="authBtn" class="auth-btn" title="Войти">
             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
