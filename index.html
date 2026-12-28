@@ -571,7 +571,7 @@ header { position:sticky; top:48px; z-index:85; background:var(--header-bg); col
     position: relative; overflow: hidden;
 }
 .slot:hover { border-color: #227BBC; }
-.slot.filled { border-style: solid; background: var(--card-bg); cursor: default; }
+.slot.filled { border-style: solid; background: var(--card-bg); cursor: pointer; }
 .slot .slot-img-wrap { width: 100%; display: flex; align-items: center; justify-content: center; height: 80px; }
 .slot img { max-width: 100%; max-height: 100%; object-fit: contain; }
 .slot .slot-name { font-weight: 600; font-size: 12px; margin-top: 4px; line-height: 1.2; word-break: break-word; }
@@ -588,6 +588,7 @@ header { position:sticky; top:48px; z-index:85; background:var(--header-bg); col
 .slot-picker-item img { width:40px; height:40px; object-fit:contain; }
 .slot-picker-item .sp-name { font-size:13px; font-weight:600; }
 .slot-picker-item .sp-meta { font-size:11px; opacity:0.7; }
+.slot-picker-item.sp-current { border-color:#227BBC; box-shadow:0 0 0 1px #227BBC; }
 .sp-filter-select {
     padding: 6px 10px;
     font-size: 12px;
@@ -966,7 +967,7 @@ header { position:sticky; top:48px; z-index:85; background:var(--header-bg); col
 <div id="slotPickerModal" class="auth-modal">
     <div class="auth-dialog" style="max-width:600px;">
         <button id="slotPickerClose" class="auth-close">×</button>
-        <h3 style="margin:0 0 12px;">Выбрать героя</h3>
+        <h3 id="slotPickerTitle" style="margin:0 0 12px;">Выбрать героя</h3>
         <input type="search" id="slotPickerSearch" placeholder="Поиск по казарме" class="cabinet-search" style="margin-bottom:8px;">
         
                <!-- Быстрые фильтры -->
@@ -3122,7 +3123,6 @@ function attachTeamSlotEvents(container) {
     }));
 }
 function attachSlotClick(el) {
-    if (el.classList.contains('filled')) return;
     el.addEventListener('click', () => {
         const rawTi = el.dataset.teamIndex;
         const ti = rawTi === 'defense' ? 'defense' : (parseInt(rawTi)||0);
@@ -3131,8 +3131,13 @@ function attachSlotClick(el) {
         openSlotPicker(ti, s, d);
     });
 }
+
 function openSlotPicker(teamIndex, slot, isDefense) {
-    slotPickerTarget = { teamIndex, slot, isDefense };
+    const isDef = isDefense === true;
+    const cell = eventTeamsData.find(t => t.slot === slot && t.is_defense === isDef && (isDef || t.team_index === teamIndex) && t.user_hero_id);
+    slotPickerTarget = { teamIndex, slot, isDefense: isDef, currentId: cell ? cell.user_hero_id : null };
+    const titleEl = document.getElementById('slotPickerTitle');
+    if (titleEl) titleEl.textContent = cell ? 'Заменить героя' : 'Выбрать героя';
     document.getElementById('slotPickerModal').classList.add('show');
     document.getElementById('slotPickerSearch').value = '';
     // Чекбокс «Скрыть используемых» — только для обычных команд, включён по умолчанию.
@@ -3219,22 +3224,30 @@ function renderSlotPickerList(query) {
 
     if (!avail.length) { list.innerHTML=''; empty.style.display='block'; return; }
     empty.style.display='none';
+        const curId = slotPickerTarget.currentId != null ? String(slotPickerTarget.currentId) : null;
     list.innerHTML = avail.map(b => { 
         const h=allHeroesById[b.hero_id]; if(!h) return ''; 
         const img=fileCellToUrl(h[HERO_FIELDS.image]); const src=img?getOptimizedImageUrl(img):''; 
-        return `<div class="slot-picker-item" data-user-hero-id="${b.id}">
+        const isCur = curId !== null && String(b.id) === curId;
+        return `<div class="slot-picker-item${isCur?' sp-current':''}" data-user-hero-id="${b.id}">
             ${src?`<img src="${src}" onerror="this.onerror=null;this.src='${img}'">`:''}
-            <div><div class="sp-name">${h[HERO_FIELDS.name]}</div><div class="sp-meta">${b.star_level}/${h[HERO_FIELDS.stars]}★ • ${b.skill_level} • ${h[HERO_FIELDS.clazz]}</div></div>
+            <div><div class="sp-name">${h[HERO_FIELDS.name]}</div><div class="sp-meta">${b.star_level}/${h[HERO_FIELDS.stars]}★ • ${b.skill_level} • ${h[HERO_FIELDS.clazz]}${isCur?' · сейчас в слоте':''}</div></div>
         </div>`; 
     }).join('');
-    list.querySelectorAll('.slot-picker-item').forEach(el => el.addEventListener('click', () => placeHeroInSlot(el.dataset.userHeroId)));
+   list.querySelectorAll('.slot-picker-item').forEach(el => el.addEventListener('click', () => placeHeroInSlot(el.dataset.userHeroId)));
 }
 async function placeHeroInSlot(userHeroId) {
     if (!slotPickerTarget || !currentEventId) return;
     const { teamIndex, slot, isDefense } = slotPickerTarget;
     const ti = isDefense ? 0 : (teamIndex === 'defense' ? 0 : teamIndex);
     const existing = eventTeamsData.find(t => t.slot === slot && t.is_defense === isDefense && (isDefense || t.team_index === ti));
-    if (existing) {
+       if (existing) {
+        // Выбрали того же героя, что уже стоит в слоте — просто закрываем модалку
+        if (String(existing.user_hero_id) === String(userHeroId)) {
+            document.getElementById('slotPickerModal').classList.remove('show');
+            slotPickerTarget = null;
+            return;
+        }
         // Перечитываем актуальную строку из БД, чтобы не перезаписать изменения из другой вкладки
         const { data: fresh, error: freshErr } = await supabaseClient
             .from('user_teams')
