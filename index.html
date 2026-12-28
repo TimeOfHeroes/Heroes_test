@@ -513,7 +513,7 @@ header { position:sticky; top:48px; z-index:85; background:var(--header-bg); col
 .cabinet-empty { text-align:center; padding:40px 20px; opacity:0.6; font-size:15px; }
 #cabinetBarracks .cabinet-toolbar { flex-wrap:nowrap; align-items:center; gap:6px; }
 #cabinetBarracks .cabinet-search { height:32px; padding:4px 12px; min-width:120px; }
-#cabinetBarracks .cabinet-toolbar .btn { height:32px; }
+#cabinetBarracks .cabinet-toolbar .btn, .barracks-search-row .btn { height:32px; }
 #cabinetBarracks .cabinet-toolbar .hero-select-btn { min-width:0; }
   
 
@@ -544,6 +544,8 @@ header { position:sticky; top:48px; z-index:85; background:var(--header-bg); col
 .barracks-card .bc-actions { display:flex; gap:4px; margin:0 10px 8px; }
 .barracks-card .bc-actions .btn { flex:1; font-size:11px; padding:4px 6px; height:auto; }
 .barracks-card .bc-counter { position:absolute; top:6px; right:6px; background:rgba(0,0,0,0.6); color:#fff; font-size:11px; font-weight:600; padding:2px 8px; border-radius:10px; }
+.barracks-search-row { display:flex; align-items:center; gap:6px; flex:1; min-width:0; }
+.barracks-search-row .cabinet-search { flex:1; min-width:0; }
 
 /* Составы */
 .events-list { display:flex; flex-direction:column; gap:8px; }
@@ -603,7 +605,8 @@ header { position:sticky; top:48px; z-index:85; background:var(--header-bg); col
 }  
 @media (max-width:768px) {
     #cabinetBarracks .cabinet-toolbar { flex-wrap:wrap; gap:6px; }
-    #cabinetBarracks .cabinet-search { flex:1 1 100%; width:100%; min-width:0; font-size:12px; }
+    #cabinetBarracks .barracks-search-row { flex:1 1 100%; }
+    #cabinetBarracks .cabinet-search { min-width:0; font-size:12px; }
     #cabinetBarracks .cabinet-toolbar .btn, #cabinetBarracks .cabinet-toolbar .hero-select-btn { font-size:12px; padding:4px 8px; height:28px; }
     #cabinetBarracks .cabinet-toolbar .view-mode-btn { width:28px; }
 }
@@ -841,9 +844,11 @@ header { position:sticky; top:48px; z-index:85; background:var(--header-bg); col
     </div>
     <div id="cabinetBarracks" class="cabinet-panel active">
         <div class="cabinet-toolbar">
-
-    <input id="barracksSearch" type="search" placeholder="Поиск по казарме" class="cabinet-search">
-    <button id="barracksFiltersBtn" class="btn">Фильтры</button>
+        <div class="barracks-search-row">
+            <input id="barracksSearch" type="search" placeholder="Поиск по казарме" class="cabinet-search">
+            <button id="addHeroToBarracksBtn" class="btn primary">+ Добавить героя</button>
+        </div>
+        <button id="barracksFiltersBtn" class="btn">Фильтры</button>
     <button id="barracksResetBtn" class="btn btn-white">Сбросить</button>
     <div class="hero-select-wrapper">
         <div class="hero-select-container">
