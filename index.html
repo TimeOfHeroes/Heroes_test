@@ -518,6 +518,8 @@ header { position:sticky; top:48px; z-index:85; background:var(--header-bg); col
 
 /* Карточки казармы */
 .barracks-list { display:grid; grid-template-columns:repeat(auto-fill, minmax(200px, 1fr)); gap:16px; }
+.slot .slot-progress .icon-star { width:10px; height:10px; }
+#slotPickerModal .slot-picker-item .sp-meta .icon-star { width:11px; height:11px; }
 .barracks-card { border:none; border-radius:12px; overflow:hidden; background:var(--card-bg); display:flex; flex-direction:column; transition:all 0.3s ease; cursor:pointer; height:100%; box-shadow:0 2px 8px rgba(0,0,0,.08); background-color:var(--element-unknown); color:var(--card-text); position:relative; }
 .barracks-card[data-element="Синий"] { background-color:var(--element-blue); }
 .barracks-card[data-element="Зеленый"] { background-color:var(--element-green); }
@@ -584,7 +586,6 @@ header { position:sticky; top:48px; z-index:85; background:var(--header-bg); col
 .slot img { max-width: 100%; max-height: 100%; object-fit: contain; }
 .slot .slot-name { font-weight: 600; font-size: 12px; margin-top: 4px; line-height: 1.2; word-break: break-word; }
 .slot .slot-progress { font-size: 10px; opacity: 0.8; margin-top: 2px; line-height: 1.2; white-space: nowrap; }
-.slot .slot-progress .icon-star { width:10px; height:10px; }
 .slot .slot-remove { position: absolute; top: 3px; right: 3px; width: 18px; height: 18px; border-radius: 50%; border: none; background: #e03131; color: #fff; font-size: 11px; line-height: 1; cursor: pointer; display: flex; align-items: center; justify-content: center; z-index: 2; }
 .teams-list { display:flex; flex-direction:column; gap:14px; }
 .team-card { background:var(--card-bg); border:1px solid var(--border-color); border-radius:12px; padding:12px 14px; }
@@ -597,7 +598,6 @@ header { position:sticky; top:48px; z-index:85; background:var(--header-bg); col
 .slot-picker-item img { width:40px; height:40px; object-fit:contain; }
 .slot-picker-item .sp-name { font-size:13px; font-weight:600; }
 .slot-picker-item .sp-meta { font-size:11px; opacity:0.7; }
-.slot-picker-item .sp-meta .icon-star { width:11px; height:11px; }
 .slot-picker-item.sp-current { border-color:#227BBC; box-shadow:0 0 0 1px #227BBC; }
 .sp-filter-select {
     padding: 6px 10px;
@@ -1245,7 +1245,7 @@ function showTagTooltip(text, x, y) {
 }
 function hideTagTooltip() { if (tagTooltipElement) tagTooltipElement.classList.remove('show'); }
 function normalizeStarKey(star) { return String(star).replace(/★/g,'').trim(); }
-function starsHtml(n) { const c = parseInt(n)||0; return c > 0 ? Array(c).fill('<span class="icon-star"></span>').join('') : '—'; }
+function starsHtml(n) { return n ? Array(n).fill('<span class="icon-star"></span>').join('') : '—'; }
 function getStarTargets(heroStars) { const n = parseInt(heroStars); if (n <= 3) return ['2','3']; if (n === 4) return ['2','3','4']; if (n === 5) return ['2','3','4','5']; return ['2','3','4','5']; }
 function getMaterialsForStar(heroElement, heroStars, targetStar) {
     const hn = normalizeStarKey(heroStars);
@@ -2307,9 +2307,9 @@ function renderBarracks() {
             <td class="bt-num">${calc.hp}</td>
         </tr>`;
     }).join('');
-    list.innerHTML = `<table class="barracks-table"><thead><tr>
+    list.innerHTML = `<div class="table-scroll"><table class="barracks-table"><thead><tr>
         <th>Герой</th><th>Звездность</th><th>Стихия</th><th>Класс</th><th>Сила</th><th>Атака</th><th>Защита</th><th>Здоровье</th>
-    </tr></thead><tbody>${rows}</tbody></table>`;
+    </tr></thead><tbody>${rows}</tbody></table></div>`;
     list.querySelectorAll('tbody tr').forEach(tr => tr.addEventListener('click', () => openBarracksHeroModal(tr.dataset.id)));
 }
  
@@ -3147,7 +3147,7 @@ function renderSlotPickerList(query) {
         const isCur = curId !== null && String(b.id) === curId;
         return `<div class="slot-picker-item${isCur?' sp-current':''}" data-user-hero-id="${b.id}">
             ${src?`<img src="${src}" onerror="this.onerror=null;this.src='${img}'">`:''}
-            <div><div class="sp-name">${h[HERO_FIELDS.name]}</div><div class="sp-meta">${starsHtml(h[HERO_FIELDS.stars])} • ${h[HERO_FIELDS.clazz]}${isCur?' · сейчас в слоте':''}</div></div>
+            <div><div class="sp-name">${h[HERO_FIELDS.name]}</div><div class="sp-meta">${starsHtml(parseInt(h[HERO_FIELDS.stars])||0)} • ${h[HERO_FIELDS.clazz]}${isCur?' · сейчас в слоте':''}</div></div>
         </div>`; 
     }).join('');
    list.querySelectorAll('.slot-picker-item').forEach(el => el.addEventListener('click', () => placeHeroInSlot(el.dataset.userHeroId)));
