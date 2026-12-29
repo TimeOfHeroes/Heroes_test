@@ -2103,34 +2103,37 @@ async function handleLogin(e) {
     const password = document.getElementById('loginPassword').value;
     const errEl = document.getElementById('loginError'); const btn = e.target.querySelector('.auth-submit');
     errEl.textContent = ''; btn.disabled = true; btn.textContent = 'Вход...';
-    // Аккаунты, созданные до перехода на логины, продолжают входить по email
-    let email = loginInput;
-    if (!email.includes('@')) {
-        try {
-            const { data: em, error: emErr } = await supabaseClient.rpc('find_login_email', { p_login: loginInput });
-            if (emErr || !em) { errEl.textContent = 'Неверный логин или пароль'; return; }
-            email = em;
-        } catch (e) { errEl.textContent = 'Сервис входа недоступен. Попробуйте позже.'; return; }
-    }
     try {
+        // Аккаунты, созданные до перехода на логины, продолжают входить по email
+        let email = loginInput;
+        if (!email.includes('@')) {
+            try {
+                const { data: em, error: emErr } = await supabaseClient.rpc('find_login_email', { p_login: loginInput });
+                if (emErr || !em) { errEl.textContent = 'Неверный логин или пароль'; return; }
+                email = em;
+            } catch (e) { errEl.textContent = 'Сервис входа недоступен. Попробуйте позже.'; return; }
+        }
         const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
         if (error) throw error;
-                currentUser = data.user; updateAuthButton();
+        currentUser = data.user; updateAuthButton();
         await loadBarracksForCounters();
         if (allHeroes.length) applyFilters();
         closeAuthModal(); e.target.reset();
         console.log('✅ Вход выполнен:', currentUser.email);
-        } catch (err) {
+    } catch (err) {
         // Гонка Supabase: сессия могла установиться несмотря на ошибку — проверяем
-        const { data: { session } } = await supabaseClient.auth.getSession();
-        if (session) {
-            currentUser = session.user; updateAuthButton();
-            await loadBarracksForCounters();
-            if (allHeroes.length) applyFilters();
-            closeAuthModal(); e.target.reset();
-            return;
-        }
-        errEl.textContent = translateAuthError(err.message);
+        let handled = false;
+        try {
+            const { data: { session } } = await supabaseClient.auth.getSession();
+            if (session) {
+                currentUser = session.user; updateAuthButton();
+                await loadBarracksForCounters();
+                if (allHeroes.length) applyFilters();
+                closeAuthModal(); e.target.reset();
+                handled = true;
+            }
+        } catch (e2) {}
+        if (!handled) errEl.textContent = translateAuthError(err && err.message);
     }
     finally { btn.disabled = false; btn.textContent = 'Войти'; }
 
@@ -2165,6 +2168,7 @@ async function handleRegister(e) {
     if (SMARTCAPTCHA_SITEKEY) {
         if (!cToken) { errEl.textContent = 'Проверка не пройдена. Попробуйте ещё раз.'; return; }
         btn.disabled = true; btn.textContent = 'Регистрация...';
+        let captchaErr = null;
         try {
             const resp = await fetch(SUPABASE_URL + '/functions/v1/verify-captcha', {
                 method: 'POST',
@@ -2177,12 +2181,15 @@ async function handleRegister(e) {
                     console.warn('verify-captcha не развёрнута, проверка капчи пропущена');
                 } else {
                     const j = await resp.json().catch(() => ({}));
-                    errEl.textContent = j.message || 'Проверка не пройдена. Попробуйте позже.';
-                    return;
+                    captchaErr = j.message || 'Проверка не пройдена. Попробуйте позже.';
                 }
             }
         } catch (e) {
-            errEl.textContent = 'Сервис проверки недоступен. Попробуйте позже.';
+            captchaErr = 'Сервис проверки недоступен. Попробуйте позже.';
+        }
+        if (captchaErr) {
+            errEl.textContent = captchaErr;
+            btn.disabled = false; btn.textContent = 'Зарегистрироваться';
             return;
         }
     } else { btn.disabled = true; btn.textContent = 'Регистрация...'; }
