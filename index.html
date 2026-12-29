@@ -584,6 +584,7 @@ header { position:sticky; top:48px; z-index:85; background:var(--header-bg); col
 .slot img { max-width: 100%; max-height: 100%; object-fit: contain; }
 .slot .slot-name { font-weight: 600; font-size: 12px; margin-top: 4px; line-height: 1.2; word-break: break-word; }
 .slot .slot-progress { font-size: 10px; opacity: 0.8; margin-top: 2px; line-height: 1.2; white-space: nowrap; }
+.slot .slot-progress .icon-star { width:10px; height:10px; }
 .slot .slot-remove { position: absolute; top: 3px; right: 3px; width: 18px; height: 18px; border-radius: 50%; border: none; background: #e03131; color: #fff; font-size: 11px; line-height: 1; cursor: pointer; display: flex; align-items: center; justify-content: center; z-index: 2; }
 .teams-list { display:flex; flex-direction:column; gap:14px; }
 .team-card { background:var(--card-bg); border:1px solid var(--border-color); border-radius:12px; padding:12px 14px; }
@@ -596,6 +597,7 @@ header { position:sticky; top:48px; z-index:85; background:var(--header-bg); col
 .slot-picker-item img { width:40px; height:40px; object-fit:contain; }
 .slot-picker-item .sp-name { font-size:13px; font-weight:600; }
 .slot-picker-item .sp-meta { font-size:11px; opacity:0.7; }
+.slot-picker-item .sp-meta .icon-star { width:11px; height:11px; }
 .slot-picker-item.sp-current { border-color:#227BBC; box-shadow:0 0 0 1px #227BBC; }
 .sp-filter-select {
     padding: 6px 10px;
@@ -1243,6 +1245,7 @@ function showTagTooltip(text, x, y) {
 }
 function hideTagTooltip() { if (tagTooltipElement) tagTooltipElement.classList.remove('show'); }
 function normalizeStarKey(star) { return String(star).replace(/★/g,'').trim(); }
+function starsHtml(n) { const c = parseInt(n)||0; return c > 0 ? Array(c).fill('<span class="icon-star"></span>').join('') : '—'; }
 function getStarTargets(heroStars) { const n = parseInt(heroStars); if (n <= 3) return ['2','3']; if (n === 4) return ['2','3','4']; if (n === 5) return ['2','3','4','5']; return ['2','3','4','5']; }
 function getMaterialsForStar(heroElement, heroStars, targetStar) {
     const hn = normalizeStarKey(heroStars);
@@ -2264,7 +2267,7 @@ function renderBarracks() {
     list.innerHTML = filtered.map(b => {
         const hero = getBarracksHeroRecord(b); if(!hero) return '';
         const img = fileCellToUrl(hero[HERO_FIELDS.image]); const imgSrc = img?getOptimizedImageUrl(img):'';
-        const starsDisplay = `${b.star_level}★`;
+        const starsDisplay = starsHtml(b.star_level);
         return `<div class="barracks-card" data-id="${b.id}" data-element="${hero[HERO_FIELDS.element]||''}">
             <div class="bc-thumb">${imgSrc?`<img src="${imgSrc}" alt="${hero[HERO_FIELDS.name]}" loading="lazy" onerror="this.onerror=null;this.src='${img}'">`:'<div style="padding:20px;">Нет изображения</div>'}</div>
             <h4>${hero[HERO_FIELDS.name]}</h4>
@@ -2295,7 +2298,7 @@ function renderBarracks() {
         const pw = getRecordPower(b);
         return `<tr data-id="${b.id}">
             <td class="bt-name">${hero[HERO_FIELDS.name]}</td>
-            <td>${b.star_level}★</td>
+            <td>${starsHtml(b.star_level)}</td>
             <td>${hero[HERO_FIELDS.element]||'—'}</td>
             <td>${hero[HERO_FIELDS.clazz]||'—'}</td>
             <td class="bt-num">${pw!=null?pw:'—'}</td>
@@ -3023,7 +3026,7 @@ function renderSlotHtml(cell, teamIndex, slot, isDefense) {
         <button class="slot-remove" data-action="remove-slot" data-team-id="${cell.id}">×</button>
         <div class="slot-img-wrap">${src ? `<img src="${src}" onerror="this.onerror=null;this.src='${img}'">` : ''}</div>
         <div class="slot-name">${hero[HERO_FIELDS.name]}</div>
-        <div class="slot-progress">${parseInt(hero[HERO_FIELDS.stars])||5}★</div>
+        <div class="slot-progress">${starsHtml(parseInt(hero[HERO_FIELDS.stars])||5)}</div>
     </div>`;
 }
 function attachTeamSlotEvents(container) {
@@ -3144,7 +3147,7 @@ function renderSlotPickerList(query) {
         const isCur = curId !== null && String(b.id) === curId;
         return `<div class="slot-picker-item${isCur?' sp-current':''}" data-user-hero-id="${b.id}">
             ${src?`<img src="${src}" onerror="this.onerror=null;this.src='${img}'">`:''}
-            <div><div class="sp-name">${h[HERO_FIELDS.name]}</div><div class="sp-meta">${h[HERO_FIELDS.stars]}★ • ${h[HERO_FIELDS.clazz]}${isCur?' · сейчас в слоте':''}</div></div>
+            <div><div class="sp-name">${h[HERO_FIELDS.name]}</div><div class="sp-meta">${starsHtml(h[HERO_FIELDS.stars])} • ${h[HERO_FIELDS.clazz]}${isCur?' · сейчас в слоте':''}</div></div>
         </div>`; 
     }).join('');
    list.querySelectorAll('.slot-picker-item').forEach(el => el.addEventListener('click', () => placeHeroInSlot(el.dataset.userHeroId)));
