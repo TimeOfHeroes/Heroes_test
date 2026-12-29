@@ -2355,9 +2355,8 @@ function rebuildBarracksHeroList() {
         const h = getBarracksHeroRecord(b);
         if (h && !seen[h[HERO_FIELDS.id]]) { seen[h[HERO_FIELDS.id]] = true; heroes.push(h); }
     });
-    const shown = heroes.filter(heroMatchesBarracksFilters);
-    shown.sort((a,b)=>a[HERO_FIELDS.name].localeCompare(b[HERO_FIELDS.name],'ru'));
-    box.innerHTML = shown.map(h =>
+    heroes.sort((a,b)=>a[HERO_FIELDS.name].localeCompare(b[HERO_FIELDS.name],'ru'));
+    box.innerHTML = heroes.map(h =>
         `<label style="display:flex; align-items:center; gap:8px; padding:7px 12px; cursor:pointer; font-size:13px;"><input type="checkbox" value="${h[HERO_FIELDS.id]}" ${barracksHeroFilter.has(String(h[HERO_FIELDS.id]))?'checked':''}> <span>${h[HERO_FIELDS.name]}</span></label>`
     ).join('') || '<div style="opacity:0.6; padding:10px;">Казарма пуста</div>';
     box.querySelectorAll('input').forEach(cb => cb.addEventListener('change', () => {
@@ -2371,16 +2370,6 @@ function updateBarracksHeroCount() {
     document.getElementById('barracksHeroSelectedCount').textContent = barracksHeroFilter.size + ' выбрано';
 }
   
-function heroMatchesBarracksFilters(hero) {
-    if (barracksFilters.element.size && !barracksFilters.element.has(String(hero[HERO_FIELDS.element]))) return false;
-    if (barracksFilters.stars.size && !barracksFilters.stars.has(String(hero[HERO_FIELDS.stars]))) return false;
-    if (barracksFilters.mana.size && !barracksFilters.mana.has(String(hero[HERO_FIELDS.mana]))) return false;
-    if (barracksFilters.attackType.size && !barracksFilters.attackType.has(String(hero[HERO_FIELDS.attackType]))) return false;
-    if (barracksFilters.summon.size && !barracksFilters.summon.has(String(hero[HERO_FIELDS.summon]))) return false;
-    if (barracksFilters.clazz.size && !barracksFilters.clazz.has(String(hero[HERO_FIELDS.clazz]))) return false;
-    if (barracksFilters.tags.size) { const ht=hero._tags||[]; const mode=tagFilterMode==='or'?'some':'every'; if(![...barracksFilters.tags][mode](t=>ht.includes(t))) return false; }
-    return true;
-}
 function renderBarracks() {
     const list = document.getElementById('barracksList'), empty = document.getElementById('barracksEmpty'), countEl = document.getElementById('barracksCount');
     const search = (document.getElementById('barracksSearch').value || '').trim().toLowerCase();
@@ -2388,15 +2377,22 @@ function renderBarracks() {
         const hero = getBarracksHeroRecord(b); if (!hero) return false;
         if (search) { if (!hero[HERO_FIELDS.name].toLowerCase().includes(search) && !String(hero[HERO_FIELDS.abilities]||'').toLowerCase().includes(search)) return false; }
         if (barracksHeroFilter.size && !barracksHeroFilter.has(String(b.hero_id))) return false;
-        return heroMatchesBarracksFilters(hero);
+        if (barracksFilters.element.size && !barracksFilters.element.has(String(hero[HERO_FIELDS.element]))) return false;
+        if (barracksFilters.stars.size && !barracksFilters.stars.has(String(hero[HERO_FIELDS.stars]))) return false;
+        if (barracksFilters.mana.size && !barracksFilters.mana.has(String(hero[HERO_FIELDS.mana]))) return false;
+        if (barracksFilters.attackType.size && !barracksFilters.attackType.has(String(hero[HERO_FIELDS.attackType]))) return false;
+        if (barracksFilters.summon.size && !barracksFilters.summon.has(String(hero[HERO_FIELDS.summon]))) return false;
+        if (barracksFilters.clazz.size && !barracksFilters.clazz.has(String(hero[HERO_FIELDS.clazz]))) return false;
+        if (barracksFilters.tags.size) { const ht=hero._tags||[]; const mode=tagFilterMode==='or'?'some':'every'; if(![...barracksFilters.tags][mode](t=>ht.includes(t))) return false; }
+        return true;
     });
     filtered.sort((a,b) => {
         const ha=getBarracksHeroRecord(a), hb=getBarracksHeroRecord(b); if(!ha||!hb) return 0;
         let av,bv;
         if (barracksSort.field==='Герой') { av=ha[HERO_FIELDS.name]; bv=hb[HERO_FIELDS.name]; }
-        else if (barracksSort.field==='Атака') { av=toNum(ha[HERO_FIELDS.attack]); bv=toNum(hb[HERO_FIELDS.attack]); }
-        else if (barracksSort.field==='Защита') { av=toNum(ha[HERO_FIELDS.defense]); bv=toNum(hb[HERO_FIELDS.defense]); }
-                else if (barracksSort.field==='Жизни') { av=toNum(ha[HERO_FIELDS.hp]); bv=toNum(hb[HERO_FIELDS.hp]); }
+        else if (barracksSort.field==='Атака') { av=getRecordStat(a,'attack'); bv=getRecordStat(b,'attack'); }
+        else if (barracksSort.field==='Защита') { av=getRecordStat(a,'defense'); bv=getRecordStat(b,'defense'); }
+        else if (barracksSort.field==='Жизни') { av=getRecordStat(a,'hp'); bv=getRecordStat(b,'hp'); }
         else if (barracksSort.field==='Сила') {
             // Сила записи: расчёт по звёздам и талантам записи
             av = getRecordPower(a); if (av==null) av=-1;
@@ -3086,7 +3082,20 @@ async function loadEventTeams() {
     if (error) { console.error(error); return; }
     eventTeamsData = data || [];
 }
-  function getRecordPower(hr) {
+  function getRecordStat(hr, field) {
+    const hero = allHeroesById[hr && hr.hero_id];
+    if (!hero) return null;
+    try {
+        const sels = hr.talent_selections || {};
+        const mode = Object.keys(sels).length ? 'manual' : 'none';
+        const calc = calculateStatsWithSelections(hero, sels, mode);
+        const v = field==='attack' ? calc.attack : field==='defense' ? calc.defense : calc.hp;
+        return toNum(v);
+    } catch(e) {
+        return toNum(hero[field==='attack'?HERO_FIELDS.attack:field==='defense'?HERO_FIELDS.defense:HERO_FIELDS.hp]);
+    }
+}
+function getRecordPower(hr) {
     if (!hr) return null;
     const hero = allHeroesById[hr.hero_id];
     if (!hero) return null;
@@ -3458,7 +3467,6 @@ function attachEvents(){
         if (_filterContext === 'barracks') {
             Object.keys(barracksFilters).forEach(k => { barracksFilters[k].clear(); selected[k].clear(); });
             rebuildFacetsForBarracks();
-            rebuildBarracksHeroList();
             renderBarracks();
             return;
         }
@@ -3480,7 +3488,6 @@ function attachEvents(){
             // Сохраняем выбор казармы, затем closeFiltersPanel восстановит галерейное состояние и контекст
             Object.keys(barracksFilters).forEach(k => { barracksFilters[k] = new Set(selected[k]); });
             closeFiltersPanel();
-            rebuildBarracksHeroList();
             renderBarracks();
         }
         else { applyFilters(); closeFiltersPanel(); }
