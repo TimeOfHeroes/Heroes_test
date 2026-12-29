@@ -1016,7 +1016,7 @@ header { position:sticky; top:48px; z-index:85; background:var(--header-bg); col
             <button class="auth-tab" data-tab="register">Регистрация</button>
         </div>
         <form id="loginForm" class="auth-form active">
-            <label>Email<input type="email" id="loginEmail" required autocomplete="email"></label>
+            <label>Логин<input type="text" id="loginEmail" required autocomplete="username" placeholder="Логин или старый email"></label>
             <label>Пароль<input type="password" id="loginPassword" required autocomplete="current-password"></label>
             <button type="submit" class="auth-submit">Войти</button>
             <button type="button" id="forgotPasswordBtn" class="auth-link">Забыли пароль?</button>
@@ -1024,7 +1024,7 @@ header { position:sticky; top:48px; z-index:85; background:var(--header-bg); col
         </form>
                 <form id="registerForm" class="auth-form">
             <label>Логин<input type="text" id="registerLogin" required minlength="3" maxlength="30" autocomplete="username" placeholder="Например: hero123"></label>
-            <label>Email<input type="email" id="registerEmail" required autocomplete="email"></label>
+            <div style="font-size:12px;opacity:.65;margin:-2px 0 10px;">Логин — псевдоним: латиница, цифры, «_» и «-», 3–20 символов. Настоящее имя не нужно.</div>
             <label>Пароль<input type="password" id="registerPassword" required minlength="6" autocomplete="new-password"></label>
             <label>Подтвердите пароль<input type="password" id="registerPasswordConfirm" required minlength="6" autocomplete="new-password"></label>
             <div style="position:absolute;left:-9999px;top:-9999px;" aria-hidden="true">
@@ -2005,6 +2005,7 @@ function go(delta) { if(currentIdx<0||!viewHeroes.length) return; currentIdx=(cu
 const SUPABASE_URL = 'https://752d1cf16f192a98f0ab97fa811e5a4a.supa.tatnet.cloud';
 const SUPABASE_KEY = 'sb_publishable_A6sTNu3b0VBZZ5X7AWvjdC7FeeGi';
 const SMARTCAPTCHA_SITEKEY = ''; // Ключ клиента SmartCaptcha из Yandex Cloud. Пусто = проверка выключена
+const AUTH_LOGIN_SUFFIX = '@users.heroes-test.local'; // Технический домен внутренних адресов аккаунтов (не почта, для входа не используется)
 let supabaseClient = null;
 let currentUser = null;
 let captchaWidgetId = null;
@@ -2091,10 +2092,19 @@ function switchAuthTab(tab) {
 }
 async function handleLogin(e) {
     e.preventDefault();
-    const email = document.getElementById('loginEmail').value.trim();
+    const loginInput = document.getElementById('loginEmail').value.trim();
     const password = document.getElementById('loginPassword').value;
     const errEl = document.getElementById('loginError'); const btn = e.target.querySelector('.auth-submit');
     errEl.textContent = ''; btn.disabled = true; btn.textContent = 'Вход...';
+    // Аккаунты, созданные до перехода на логины, продолжают входить по email
+    let email = loginInput;
+    if (!email.includes('@')) {
+        try {
+            const { data: em, error: emErr } = await supabaseClient.rpc('find_login_email', { p_login: loginInput });
+            if (emErr || !em) { errEl.textContent = 'Неверный логин или пароль'; return; }
+            email = em;
+        } catch (e) { errEl.textContent = 'Сервис входа недоступен. Попробуйте позже.'; return; }
+    }
     try {
         const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
         if (error) throw error;
@@ -2121,16 +2131,20 @@ async function handleLogin(e) {
 async function handleRegister(e) {
     e.preventDefault();
     const login = document.getElementById('registerLogin').value.trim();
-    const email = document.getElementById('registerEmail').value.trim();
     const password = document.getElementById('registerPassword').value;
     const confirm = document.getElementById('registerPasswordConfirm').value;
     const errEl = document.getElementById('registerError'); const btn = e.target.querySelector('.auth-submit');
     errEl.textContent = '';
-    if (!login || login.length < 3) { errEl.textContent = 'Логин должен быть не короче 3 символов'; return; }
+    if (!/^[A-Za-z0-9_-]{3,20}$/.test(login)) { errEl.textContent = 'Логин: латиница, цифры, «_» и «-», 3–20 символов'; return; }
     if (password !== confirm) { errEl.textContent = 'Пароли не совпадают'; return; }
     // Honeypot: боты заполняют скрытое поле, люди его не видят
     const hp = document.getElementById('regHpField');
     if (hp && hp.value) { errEl.textContent = 'Не удалось пройти проверку. Попробуйте ещё раз.'; return; }
+    // Логин должен быть свободен — проверка по внутренней карте логинов
+    try {
+        const { data: av, error: avErr } = await supabaseClient.rpc('check_login_available', { p_login: login });
+        if (!avErr && av && av.ok === false) { errEl.textContent = av.message || 'Этот логин уже занят'; return; }
+    } catch (e) { console.warn('Проверка логина недоступна'); }
     // Лимит регистраций с одного IP — серверная проверка через Postgres-функцию (работает без Edge Functions)
     try {
         const { data: rl, error: rlErr } = await supabaseClient.rpc('check_registration_allowed');
@@ -2166,6 +2180,9 @@ async function handleRegister(e) {
         }
     } else { btn.disabled = true; btn.textContent = 'Регистрация...'; }
     try {
+        // Аккаунт регистрируется под техническим адресом без почтового ящика — e-mail не собираем
+        const rnd = Array.from(crypto.getRandomValues(new Uint8Array(8))).map(b => b.toString(16).padStart(2, '0')).join('');
+        const email = 'u' + rnd + AUTH_LOGIN_SUFFIX;
         const { data, error } = await supabaseClient.auth.signUp({
             email, password,
             options: { data: { login } }
@@ -2178,18 +2195,18 @@ async function handleRegister(e) {
             closeAuthModal(); e.target.reset();
             console.log('✅ Регистрация и вход выполнены:', currentUser.email);
         }
-        else { errEl.style.color = '#2b8a3e'; errEl.textContent = 'Регистрация успешна! Проверьте почту для подтверждения.'; }
+        else { errEl.style.color = '#2b8a3e'; errEl.textContent = 'Аккаунт создан, но активация недоступна: обратитесь к администратору.'; }
     } catch (err) { errEl.style.color = '#e03131'; errEl.textContent = translateAuthError(err.message); }
     finally { btn.disabled = false; btn.textContent = 'Зарегистрироваться'; }
 }
 function translateAuthError(msg) {
     if (!msg) return 'Произошла ошибка';
     const m = msg.toLowerCase();
-    if (m.includes('invalid login credentials')) return 'Неверный email или пароль';
-    if (m.includes('user already registered')) return 'Пользователь с таким email уже зарегистрирован';
+    if (m.includes('invalid login credentials')) return 'Неверный логин или пароль';
+    if (m.includes('user already registered')) return 'Этот логин уже занят';
     if (m.includes('password should be at least')) return 'Пароль должен быть не менее 6 символов';
-    if (m.includes('unable to validate email')) return 'Некорректный email';
-    if (m.includes('email not confirmed')) return 'Email не подтверждён. Проверьте почту.';
+    if (m.includes('unable to validate email')) return 'Некорректный логин';
+    if (m.includes('email not confirmed')) return 'Аккаунт не активирован. Обратитесь к администратору.';
     if (m.includes('rate limit')) return 'Слишком много попыток. Попробуйте позже.';
     return msg;
 }
@@ -2750,9 +2767,16 @@ function initCabinet() {
         const next = document.getElementById('changeLoginInput').value.trim();
         const errEl = document.getElementById('changeLoginError');
         errEl.textContent = '';
-        if (next.length < 3 || next.length > 30) {
-            errEl.textContent = 'Логин должен быть от 3 до 30 символов';
+        const curLogin = (currentUser.user_metadata && currentUser.user_metadata.login) || '';
+        if (!/^[A-Za-z0-9_-]{3,20}$/.test(next)) {
+            errEl.textContent = 'Логин: латиница, цифры, «_» и «-», 3–20 символов';
             return;
+        }
+        if (next.toLowerCase() !== curLogin.toLowerCase()) {
+            try {
+                const { data: av, error: avErr } = await supabaseClient.rpc('check_login_available', { p_login: next });
+                if (!avErr && av && av.ok === false) { errEl.textContent = av.message || 'Этот логин уже занят'; return; }
+            } catch (e) { console.warn('Проверка логина недоступна'); }
         }
         const { data, error } = await supabaseClient.auth.updateUser({ data: { login: next } });
         if (error) { errEl.textContent = error.message; return; }
