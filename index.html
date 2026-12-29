@@ -909,7 +909,7 @@ header { position:sticky; top:48px; z-index:85; background:var(--header-bg); col
                         <option value="Сила">Сила</option>
                         <option value="Атака">Атака</option>
                         <option value="Защита">Защита</option>
-                        <option value="Жизни">Жизни</option>
+                        <option value="Жизни">Здоровье</option>
                     </select>
                 </div>
             </div>
@@ -2360,7 +2360,7 @@ function rebuildBarracksHeroList() {
     const seen = {}, heroes = [];
     barracksData.forEach(b => {
         const h = getBarracksHeroRecord(b);
-        if (h && !seen[h[HERO_FIELDS.id]]) { seen[h[HERO_FIELDS.id]] = true; heroes.push(h); }
+        if (h && !seen[h[HERO_FIELDS.id]] && heroMatchesBarracksFilters(h)) { seen[h[HERO_FIELDS.id]] = true; heroes.push(h); }
     });
     heroes.sort((a,b)=>a[HERO_FIELDS.name].localeCompare(b[HERO_FIELDS.name],'ru'));
     box.innerHTML = heroes.map(h =>
@@ -2377,6 +2377,17 @@ function updateBarracksHeroCount() {
     document.getElementById('barracksHeroSelectedCount').textContent = barracksHeroFilter.size + ' выбрано';
 }
   
+
+function heroMatchesBarracksFilters(hero) {
+    if (barracksFilters.element.size && !barracksFilters.element.has(String(hero[HERO_FIELDS.element]))) return false;
+    if (barracksFilters.stars.size && !barracksFilters.stars.has(String(hero[HERO_FIELDS.stars]))) return false;
+    if (barracksFilters.mana.size && !barracksFilters.mana.has(String(hero[HERO_FIELDS.mana]))) return false;
+    if (barracksFilters.attackType.size && !barracksFilters.attackType.has(String(hero[HERO_FIELDS.attackType]))) return false;
+    if (barracksFilters.summon.size && !barracksFilters.summon.has(String(hero[HERO_FIELDS.summon]))) return false;
+    if (barracksFilters.clazz.size && !barracksFilters.clazz.has(String(hero[HERO_FIELDS.clazz]))) return false;
+    if (barracksFilters.tags.size) { const ht=hero._tags||[]; const mode=tagFilterMode==='or'?'some':'every'; if(![...barracksFilters.tags][mode](t=>ht.includes(t))) return false; }
+    return true;
+}
 function renderBarracks() {
     const list = document.getElementById('barracksList'), empty = document.getElementById('barracksEmpty'), countEl = document.getElementById('barracksCount');
     const search = (document.getElementById('barracksSearch').value || '').trim().toLowerCase();
@@ -2384,13 +2395,7 @@ function renderBarracks() {
         const hero = getBarracksHeroRecord(b); if (!hero) return false;
         if (search) { if (!hero[HERO_FIELDS.name].toLowerCase().includes(search) && !String(hero[HERO_FIELDS.abilities]||'').toLowerCase().includes(search)) return false; }
         if (barracksHeroFilter.size && !barracksHeroFilter.has(String(b.hero_id))) return false;
-        if (barracksFilters.element.size && !barracksFilters.element.has(String(hero[HERO_FIELDS.element]))) return false;
-        if (barracksFilters.stars.size && !barracksFilters.stars.has(String(hero[HERO_FIELDS.stars]))) return false;
-        if (barracksFilters.mana.size && !barracksFilters.mana.has(String(hero[HERO_FIELDS.mana]))) return false;
-        if (barracksFilters.attackType.size && !barracksFilters.attackType.has(String(hero[HERO_FIELDS.attackType]))) return false;
-        if (barracksFilters.summon.size && !barracksFilters.summon.has(String(hero[HERO_FIELDS.summon]))) return false;
-        if (barracksFilters.clazz.size && !barracksFilters.clazz.has(String(hero[HERO_FIELDS.clazz]))) return false;
-        if (barracksFilters.tags.size) { const ht=hero._tags||[]; const mode=tagFilterMode==='or'?'some':'every'; if(![...barracksFilters.tags][mode](t=>ht.includes(t))) return false; }
+        if (!heroMatchesBarracksFilters(hero)) return false;
         return true;
     });
     filtered.sort((a,b) => {
