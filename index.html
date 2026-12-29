@@ -8,6 +8,7 @@
 <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/crypto-js/4.1.1/crypto-js.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://smartcaptcha.cloud.yandex.ru/captcha.js?render=onload&onload=initSmartCaptcha" defer></script>
 <style>
 :root {
   color-scheme: light dark;
@@ -1026,6 +1027,10 @@ header { position:sticky; top:48px; z-index:85; background:var(--header-bg); col
             <label>Email<input type="email" id="registerEmail" required autocomplete="email"></label>
             <label>Пароль<input type="password" id="registerPassword" required minlength="6" autocomplete="new-password"></label>
             <label>Подтвердите пароль<input type="password" id="registerPasswordConfirm" required minlength="6" autocomplete="new-password"></label>
+            <div style="position:absolute;left:-9999px;top:-9999px;" aria-hidden="true">
+                <label>Оставьте это поле пустым<input type="text" id="regHpField" name="hp_company" tabindex="-1" autocomplete="off"></label>
+            </div>
+            <div id="smartCaptchaBox"></div>
             <button type="submit" class="auth-submit">Зарегистрироваться</button>
             <div id="registerError" class="auth-error"></div>
         </form>
@@ -1999,8 +2004,31 @@ function go(delta) { if(currentIdx<0||!viewHeroes.length) return; currentIdx=(cu
 // ===== SUPABASE INIT =====
 const SUPABASE_URL = 'https://752d1cf16f192a98f0ab97fa811e5a4a.supa.tatnet.cloud';
 const SUPABASE_KEY = 'sb_publishable_A6sTNu3b0VBZZ5X7AWvjdC7FeeGi';
+const SMARTCAPTCHA_SITEKEY = ''; // Ключ клиента SmartCaptcha из Yandex Cloud. Пусто = проверка выключена
 let supabaseClient = null;
 let currentUser = null;
+let captchaWidgetId = null;
+let captchaResolve = null;
+function initSmartCaptcha() {
+    if (!window.smartCaptcha || captchaWidgetId !== null || !SMARTCAPTCHA_SITEKEY) return;
+    captchaWidgetId = window.smartCaptcha.render('smartCaptchaBox', {
+        sitekey: SMARTCAPTCHA_SITEKEY,
+        invisible: true,
+        hl: 'ru',
+        callback: (token) => { if (captchaResolve) { const r = captchaResolve; captchaResolve = null; r(token); } }
+    });
+    console.log('✅ SmartCaptcha инициализирована');
+}
+function getCaptchaToken() {
+    return new Promise((resolve) => {
+        if (!SMARTCAPTCHA_SITEKEY || !window.smartCaptcha || captchaWidgetId === null) return resolve(null);
+        let done = false;
+        captchaResolve = (t) => { done = true; resolve(t); };
+        window.smartCaptcha.reset(captchaWidgetId);
+        window.smartCaptcha.execute(captchaWidgetId);
+        setTimeout(() => { if (!done) { captchaResolve = null; resolve(null); } }, 90000);
+    });
+}
 function initSupabase() {
     if (typeof supabase !== 'undefined' && supabase.createClient) {
         supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
@@ -2100,7 +2128,43 @@ async function handleRegister(e) {
     errEl.textContent = '';
     if (!login || login.length < 3) { errEl.textContent = 'Логин должен быть не короче 3 символов'; return; }
     if (password !== confirm) { errEl.textContent = 'Пароли не совпадают'; return; }
-    btn.disabled = true; btn.textContent = 'Регистрация...';
+    // Honeypot: боты заполняют скрытое поле, люди его не видят
+    const hp = document.getElementById('regHpField');
+    if (hp && hp.value) { errEl.textContent = 'Не удалось пройти проверку. Попробуйте ещё раз.'; return; }
+    // Лимит регистраций с одного IP — серверная проверка через Postgres-функцию (работает без Edge Functions)
+    try {
+        const { data: rl, error: rlErr } = await supabaseClient.rpc('check_registration_allowed');
+        if (!rlErr && rl && rl.ok === false) {
+            errEl.textContent = rl.message || 'Слишком много регистраций с этого адреса. Попробуйте завтра.';
+            return;
+        }
+    } catch (e) { console.warn('Проверка лимита регистраций недоступна, пропускаю'); }
+    // SmartCaptcha: проверка токена серверной функцией (требует тариф Pro; пока ключ пуст — пропускается)
+    const cToken = await getCaptchaToken();
+    if (SMARTCAPTCHA_SITEKEY) {
+        if (!cToken) { errEl.textContent = 'Проверка не пройдена. Попробуйте ещё раз.'; return; }
+        btn.disabled = true; btn.textContent = 'Регистрация...';
+        try {
+            const resp = await fetch(SUPABASE_URL + '/functions/v1/verify-captcha', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'apikey': SUPABASE_KEY },
+                body: JSON.stringify({ token: cToken })
+            });
+            if (!resp.ok) {
+                if (resp.status === 404 || resp.status === 401) {
+                    // Функция не развёрнута (тариф без Edge Functions) — не блокируем регистрацию
+                    console.warn('verify-captcha не развёрнута, проверка капчи пропущена');
+                } else {
+                    const j = await resp.json().catch(() => ({}));
+                    errEl.textContent = j.message || 'Проверка не пройдена. Попробуйте позже.';
+                    return;
+                }
+            }
+        } catch (e) {
+            errEl.textContent = 'Сервис проверки недоступен. Попробуйте позже.';
+            return;
+        }
+    } else { btn.disabled = true; btn.textContent = 'Регистрация...'; }
     try {
         const { data, error } = await supabaseClient.auth.signUp({
             email, password,
