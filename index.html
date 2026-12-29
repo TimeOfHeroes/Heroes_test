@@ -1353,7 +1353,24 @@ function initTooltip() {
         });
     }
 }
-function showTalentTooltip(id, x, y) { if(!tooltipElement) initTooltip(); const d=getTalentDescriptionById(id); if(d){ tooltipElement.innerHTML=d; tooltipElement.classList.remove('hidden'); tooltipElement.style.left=(x+15)+'px'; tooltipElement.style.top=(y-10)+'px'; } }
+function showTalentTooltip(id, x, y) {
+    if(!tooltipElement) initTooltip();
+    const d=getTalentDescriptionById(id);
+    if(d){
+        tooltipElement.innerHTML=d;
+        tooltipElement.classList.remove('hidden');
+        // Держим тултип рядом с точкой вызова, но внутри экрана
+        let left=x+15, top=y-10;
+        const rect=tooltipElement.getBoundingClientRect();
+        const tw=rect.width||200, th=rect.height||40;
+        if(left+tw>window.innerWidth-10) left=x-tw-15;
+        if(top+th>window.innerHeight-10) top=window.innerHeight-th-10;
+        if(top<10) top=10;
+        if(left<10) left=10;
+        tooltipElement.style.left=left+'px';
+        tooltipElement.style.top=top+'px';
+    }
+}
 function hideTalentTooltip() { if(tooltipElement) tooltipElement.classList.add('hidden'); }
 const talentEffectsMap = {
     1:{type:'Атака',value:15,isPercent:false},2:{type:'Защита',value:17,isPercent:false},3:{type:'Жизни',value:35,isPercent:false},4:{type:'Атака',value:3,isPercent:true},5:{type:'Защита',value:3,isPercent:true},6:{type:'Жизни',value:3,isPercent:true},7:{type:'Атака',value:4,isPercent:true},8:{type:'Защита',value:4,isPercent:true},9:{type:'Жизни',value:4,isPercent:true},10:{type:'Исцеление',value:2,isPercent:true},11:{type:'Крит',value:2,isPercent:true},12:{type:'Бонус к скорости набора маны',value:2,isPercent:true},13:{type:'Исцеление',value:4,isPercent:true},14:{type:'Крит',value:4,isPercent:true},15:{type:'Бонус к скорости набора маны',value:4,isPercent:true},16:{type:'Шанс уклониться',value:4,isPercent:true},17:{type:'Стойкость',value:7,isPercent:true},18:{type:'Подавление магии',value:3,isPercent:true},19:{type:'Концентрация',value:6,isPercent:true},20:{type:'Магический разряд',value:4,isPercent:true},21:{type:'Кровавый вихрь',value:6,isPercent:true},22:{type:'Непоколебимость',value:5,isPercent:true},23:{type:'Природный зов',value:3,isPercent:true},24:{type:'Второе дыхание',value:5,isPercent:true},25:{type:'Пробитие',value:5,isPercent:true},26:{type:'Кровавый вихрь',value:35,isPercent:true}
@@ -1619,11 +1636,11 @@ function renderTalentTree(hero, selections, mode, tableElOverride) {
 
                 // Перерисовываем дерево с актуальными selections/mode
                 const clickedTid = parseInt(cell.dataset.talentId);
+                // Позиция тултипа — по реально нажатой ячейке (до перерисовки),
+                // а не по первой найденной ячейке с тем же id
+                const clickedRect = cell.getBoundingClientRect();
                 renderTalentTree(heroData, selections, activeMode, tableEl);
-                if (clickedTid) {
-                    const newCell = tableEl.querySelector('.talent-cell[data-talent-id="' + clickedTid + '"]');
-                    if (newCell) { const r = newCell.getBoundingClientRect(); showTalentTooltip(clickedTid, r.right, r.top); }
-                }
+                if (clickedTid) showTalentTooltip(clickedTid, clickedRect.right, clickedRect.top);
             });
         });
     }
