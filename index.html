@@ -2416,7 +2416,7 @@ async function showToast(text) {
     requestAnimationFrame(() => t.style.opacity = '1');
     setTimeout(() => { t.style.opacity = '0'; setTimeout(() => t.remove(), 250); }, 1800);
 }
-function addHeroDirectly(hero, withTalents) {
+async function addHeroDirectly(hero, withTalents) {
     // Прямое добавление из галереи: максимальные звёзды и навык 8/8,
     // таланты берутся из карточки галереи, если выбраны
     if (!currentUser) return;
