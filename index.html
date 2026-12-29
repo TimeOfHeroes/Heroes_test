@@ -2267,7 +2267,7 @@ function renderBarracks() {
     list.innerHTML = filtered.map(b => {
         const hero = getBarracksHeroRecord(b); if(!hero) return '';
         const img = fileCellToUrl(hero[HERO_FIELDS.image]); const imgSrc = img?getOptimizedImageUrl(img):'';
-        const starsDisplay = starsHtml(b.star_level);
+        const starsDisplay = `${b.star_level} <span class="icon-star"></span>`;
         return `<div class="barracks-card" data-id="${b.id}" data-element="${hero[HERO_FIELDS.element]||''}">
             <div class="bc-thumb">${imgSrc?`<img src="${imgSrc}" alt="${hero[HERO_FIELDS.name]}" loading="lazy" onerror="this.onerror=null;this.src='${img}'">`:'<div style="padding:20px;">Нет изображения</div>'}</div>
             <h4>${hero[HERO_FIELDS.name]}</h4>
