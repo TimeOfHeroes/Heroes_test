@@ -561,6 +561,11 @@ header { position:sticky; top:48px; z-index:85; background:var(--header-bg); col
 .event-menu button { display:block; width:100%; text-align:left; padding:8px 12px; background:none; border:none; border-radius:6px; cursor:pointer; color:var(--text-color); font-size:14px; }
 .event-menu button:hover { background:var(--secondary-color); }
 .event-menu button[data-action="delete-event"] { color:#e03131; }
+
+@media (prefers-color-scheme: dark) {
+  .event-menu { background:#3a3a3a; border-color:#5f5f5f; box-shadow:0 8px 24px rgba(0,0,0,0.5); }
+  .event-menu button:hover { background:#4a4a4a; }
+}
 #eventViewTitle { overflow-wrap:anywhere; }
 .event-view-header { display:flex; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:12px; }
 .event-subtabs { display:flex; gap:4px; border-bottom:1px solid var(--border-color); margin-bottom:16px; }
@@ -598,7 +603,7 @@ header { position:sticky; top:48px; z-index:85; background:var(--header-bg); col
 .slot-picker-item img { width:40px; height:40px; object-fit:contain; }
 .slot-picker-item .sp-name { font-size:13px; font-weight:600; }
 .slot-picker-item .sp-meta { font-size:11px; opacity:0.7; }
-.slot-picker-item.sp-current { border-color:#227BBC; box-shadow:0 0 0 1px #227BBC; }
+.slot-picker-item.sp-current { border-color:#227BBC; box-shadow:inset 0 0 0 1px #227BBC; }
 .sp-filter-select {
     padding: 6px 10px;
     font-size: 12px;
@@ -1337,7 +1342,17 @@ function renderUpgradeSection(hero) {
     }
     const tc = document.getElementById('talentTokensContent'); if (tc) showTalentTokens(hs, hero, tc);
 }
-function initTooltip() { if(!tooltipElement){ tooltipElement=document.createElement('div'); tooltipElement.className='talent-tooltip hidden'; document.body.appendChild(tooltipElement); } }
+function initTooltip() {
+    if(!tooltipElement){
+        tooltipElement=document.createElement('div');
+        tooltipElement.className='talent-tooltip hidden';
+        document.body.appendChild(tooltipElement);
+        // Мобильные: тап по любому месту, кроме ячейки таланта, скрывает тултип
+        document.addEventListener('pointerdown', (e) => {
+            if (tooltipElement && !tooltipElement.classList.contains('hidden') && !e.target.closest('.talent-cell')) hideTalentTooltip();
+        });
+    }
+}
 function showTalentTooltip(id, x, y) { if(!tooltipElement) initTooltip(); const d=getTalentDescriptionById(id); if(d){ tooltipElement.innerHTML=d; tooltipElement.classList.remove('hidden'); tooltipElement.style.left=(x+15)+'px'; tooltipElement.style.top=(y-10)+'px'; } }
 function hideTalentTooltip() { if(tooltipElement) tooltipElement.classList.add('hidden'); }
 const talentEffectsMap = {
@@ -1539,6 +1554,7 @@ function renderTalentTree(hero, selections, mode, tableElOverride) {
         }
     }
     tableEl.innerHTML = html;
+    hideTalentTooltip();
 
     // Тултипы для всех ячеек с талантами
     tableEl.querySelectorAll('.talent-cell').forEach(cell => {
@@ -2392,7 +2408,15 @@ function openAddHeroModal(mode, heroId) {
     document.getElementById('addHeroError').textContent = '';
     document.getElementById('addHeroModal').classList.add('show');
 }
-async function addHeroDirectly(hero, withTalents) {
+async function showToast(text) {
+    const t = document.createElement('div');
+    t.textContent = text;
+    t.style.cssText = 'position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--tooltip-bg);color:var(--tooltip-text);padding:10px 18px;border-radius:8px;z-index:10001;font-size:14px;border:1px solid var(--border-color);opacity:0;transition:opacity .2s;';
+    document.body.appendChild(t);
+    requestAnimationFrame(() => t.style.opacity = '1');
+    setTimeout(() => { t.style.opacity = '0'; setTimeout(() => t.remove(), 250); }, 1800);
+}
+function addHeroDirectly(hero, withTalents) {
     // Прямое добавление из галереи: максимальные звёзды и навык 8/8,
     // таланты берутся из карточки галереи, если выбраны
     if (!currentUser) return;
@@ -2408,6 +2432,7 @@ async function addHeroDirectly(hero, withTalents) {
     if (error) { alert('Не удалось добавить героя: ' + error.message); return; }
     barracksData.push(data);
     renderBarracks(); refreshMainCounters();
+    showToast('Герой добавлен в казарму');
 }
 function refreshMainCounters() {
     const counts = {};
@@ -2454,8 +2479,8 @@ function openTalentEditorForBarracks(barracksId) {
             </div>`;
         document.body.appendChild(modal);
        
-        modal.querySelector('#btClose').addEventListener('click', () => modal.classList.remove('show'));
-        modal.querySelector('#btCancel').addEventListener('click', () => modal.classList.remove('show'));
+        modal.querySelector('#btClose').addEventListener('click', () => { modal.classList.remove('show'); hideTalentTooltip(); });
+        modal.querySelector('#btCancel').addEventListener('click', () => { modal.classList.remove('show'); hideTalentTooltip(); });
     }
 
     // Временное состояние для этой модалки
@@ -2562,7 +2587,7 @@ function openTalentEditorForBarracks(barracksId) {
         const { error } = await supabaseClient.from('user_heroes').update({ talent_selections: btSelections, power_calc }).eq('id', b.id);
         if (error) { alert('Ошибка сохранения: ' + error.message); return; }
         b.talent_selections = btSelections; b.power_calc = power_calc;
-        modal.classList.remove('show');
+        modal.classList.remove('show'); hideTalentTooltip();
         renderBarracks();
         refreshMainCounters();
     };
@@ -2577,6 +2602,7 @@ function initCabinet() {
         await supabaseClient.auth.signOut();
         currentUser = null; updateAuthButton();
         ['addHeroModal','eventModal','slotPickerModal','authModal','barracksTalentModal'].forEach(id => { const el=document.getElementById(id); if(el) el.classList.remove('show'); });
+        hideTalentTooltip();
         document.body.style.overflow = '';
         closeCabinet();
     });
