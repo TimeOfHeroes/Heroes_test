@@ -938,9 +938,6 @@ header { position:sticky; top:48px; z-index:85; background:var(--header-bg); col
         <div class="auth-form active" style="gap:12px;">
             <label id="addHeroSelectWrap">Герой<select id="addHeroSelect"></select></label>
             <div id="addHeroNameWrap" style="display:none; font-weight:600; font-size:15px; margin-bottom:4px;"></div>
-            <label>Звёзды<select id="addHeroStars"></select></label>
-            <label>Уровень навыка<select id="addHeroSkill"><option>2/8</option><option>3/8</option><option>4/8</option><option>5/8</option><option>6/8</option><option>7/8</option><option>8/8</option></select></label>
-            <div id="addHeroTalentsHint" style="display:none; font-size:12px; margin:2px 0;"></div>
             <button id="addHeroSubmit" class="auth-submit">Добавить</button>
             <div id="addHeroError" class="auth-error"></div>
         </div>
@@ -1644,7 +1641,10 @@ function renderModalAddBarracksBtn(hero) {
     addBtn.style.cssText = 'background:#227BBC; color:#fff; border:none; height:28px; padding:3px 10px; font-size:12px; border-radius:6px; cursor:pointer; flex-shrink:0;';
     addBtn.addEventListener('click', (e) => {
         e.stopPropagation();
-        openAddHeroModal('card', parseInt(hero[HERO_FIELDS.id]), true);
+        if (addBtn.disabled) return;
+        addBtn.disabled = true; addBtn.textContent = 'Добавлено ✓';
+        setTimeout(() => { addBtn.disabled = false; addBtn.textContent = 'Добавить в казарму'; }, 1500);
+        addHeroDirectly(hero, true);
     });
     row.appendChild(addBtn);
 }
@@ -1833,7 +1833,7 @@ document.getElementById('viewTableBtn').addEventListener('click', () => setViewM
 function openModal(idx) {
     if (!viewHeroes.length) return;
     // Листание внутри модалки, открытой из казармы: остаёмся в контексте записи,
-    // иначе сбрасывается modalOpenedFromBarracks и слетает кнопка «Изменить прокачку»
+    // иначе сбрасывается modalOpenedFromBarracks и слетает кнопка «Таланты»
     if (modalOpenedFromBarracks) {
         const rec = barracksData[idx];
         const hero = viewHeroes[idx];
@@ -1880,7 +1880,7 @@ function fillModal(hero) {
     renderStatsRow(hero, calc);
         renderInfoRow(hero);
     // Блок талантов в модалке: в галерее — селект + «Дерево талантов» (как раньше),
-    // в казарме — только кнопка «Изменить прокачку» (без селекта и дерева).
+    // в казарме — только кнопки «Таланты» и «Дублировать» (без селекта и дерева).
     const statsRow = document.getElementById('heroStatsRow');
     if (statsRow) {
         const oldBtn = document.getElementById('modalEditBarracksBtn');
@@ -1902,13 +1902,31 @@ function fillModal(hero) {
         const btn = document.createElement('button');
         btn.id = 'modalEditBarracksBtn';
         btn.className = 'btn';
-        btn.textContent = 'Изменить прокачку';
+        btn.textContent = 'Таланты';
         btn.style.cssText = 'border:1px solid #227BBC; color:#227BBC; background:var(--card-bg); height:28px; padding:3px 10px; font-size:12px; border-radius:6px; cursor:pointer;';
         btn.addEventListener('click', () => {
             closeModal();
-            openEditBarracksModal(barracksRecord.id);
+            openTalentEditorForBarracks(barracksRecord.id);
         });
         statsRow.appendChild(btn);
+        const dupBtn = document.createElement('button');
+        dupBtn.id = 'modalDuplicateBarracksBtn';
+        dupBtn.className = 'btn';
+        dupBtn.textContent = 'Дублировать';
+        dupBtn.style.cssText = 'border:1px solid #227BBC; color:#227BBC; background:var(--card-bg); height:28px; padding:3px 10px; font-size:12px; border-radius:6px; cursor:pointer;';
+        dupBtn.addEventListener('click', async () => {
+            const b = barracksRecord;
+            const { data, error } = await supabaseClient.from('user_heroes').insert({
+                user_id: currentUser.id, hero_id: b.hero_id, quantity: 1,
+                star_level: b.star_level, skill_level: b.skill_level, talent_selections: b.talent_selections || {},
+                power: (b.power!=null && b.power!=='') ? b.power : (toNum(hero[HERO_FIELDS.power])||0),
+                power_calc: calcPower(hero, b.star_level, b.talent_selections || {}, b.skill_level)
+            }).select().single();
+            if (error) { alert('Не удалось продублировать: ' + error.message); return; }
+            barracksData.push(data);
+            renderBarracks(); refreshMainCounters();
+        });
+        statsRow.appendChild(dupBtn);
     }
 }
         // В галерее — селект и «Дерево талантов» остаются как есть (их добавляет renderStatsRow)
@@ -2130,14 +2148,13 @@ function switchCabinetTab(tab) {
     if (tab === 'events' && currentEventId) closeEventView();
 }
 function sanitizeBarracksRec(b) {
+    // Прокачка героев больше не учитывается: запись всегда считается
+    // на максимальных звёздах героя и с навыком 8/8. Таланты не сбрасываются.
     const hero = allHeroesById[b.hero_id];
     if (!hero) return;
     const max = parseInt(hero[HERO_FIELDS.stars]) || 5;
-    if (b.star_level > max) b.star_level = max;
-    const isMax = (b.star_level === max) && (b.skill_level === '8/8');
-    if (!isMax && b.talent_selections && Object.keys(b.talent_selections).length > 0) {
-        b.talent_selections = {};
-    }
+    if (b.star_level !== max) b.star_level = max;
+    if (b.skill_level !== '8/8') b.skill_level = '8/8';
 }
 async function loadBarracks() {
     if (!supabaseClient || !currentUser) return;
@@ -2247,15 +2264,13 @@ function renderBarracks() {
     list.innerHTML = filtered.map(b => {
         const hero = getBarracksHeroRecord(b); if(!hero) return '';
         const img = fileCellToUrl(hero[HERO_FIELDS.image]); const imgSrc = img?getOptimizedImageUrl(img):'';
-        const maxStars = parseInt(hero[HERO_FIELDS.stars]) || 5;
-        const starsDisplay = `${b.star_level}/${maxStars}★`;
+        const starsDisplay = `${b.star_level}★`;
         return `<div class="barracks-card" data-id="${b.id}" data-element="${hero[HERO_FIELDS.element]||''}">
             <div class="bc-thumb">${imgSrc?`<img src="${imgSrc}" alt="${hero[HERO_FIELDS.name]}" loading="lazy" onerror="this.onerror=null;this.src='${img}'">`:'<div style="padding:20px;">Нет изображения</div>'}</div>
             <h4>${hero[HERO_FIELDS.name]}</h4>
             <div class="bc-meta-line"><span>${hero[HERO_FIELDS.element]}</span> • <span>${starsDisplay}</span> • <span>${hero[HERO_FIELDS.clazz]}</span></div>
             <div class="bc-stats-line">${renderBarracksStats(hero,b)}</div>
-            <div class="bc-extra">Навык: <b>${b.skill_level}</b></div>
-            <div class="bc-actions"><button class="btn" data-action="edit" onclick="openEditBarracksModal('${b.id}')">Изменить</button><button class="btn" data-action="delete" onclick="deleteBarracksRecord('${b.id}')">Удалить</button></div>
+            <div class="bc-actions"><button class="btn" data-action="edit" onclick="openTalentEditorForBarracks('${b.id}')">Таланты</button><button class="btn" data-action="delete" onclick="deleteBarracksRecord('${b.id}')">Удалить</button></div>
         </div>`;
         }).join('');
     list.querySelectorAll('.barracks-card').forEach(card => {
@@ -2280,7 +2295,7 @@ function renderBarracks() {
         const pw = getRecordPower(b);
         return `<tr data-id="${b.id}">
             <td class="bt-name">${hero[HERO_FIELDS.name]}</td>
-            <td>${b.star_level}/${maxStars}★</td>
+            <td>${b.star_level}★</td>
             <td>${hero[HERO_FIELDS.element]||'—'}</td>
             <td>${hero[HERO_FIELDS.clazz]||'—'}</td>
             <td class="bt-num">${pw!=null?pw:'—'}</td>
@@ -2322,7 +2337,7 @@ function openBarracksHeroModal(barracksId) {
     currentHeroTalents = b.talent_selections || {};
     currentMode = Object.keys(currentHeroTalents).length ? 'manual' : 'none';
             modalOpenedFromBarracks = true;
-    // id записи кладём ДО fillModal: кнопка «Изменить прокачку» строится внутри fillModal
+    // id записи кладём ДО fillModal: кнопка «Таланты» строится внутри fillModal
     // и уже должна видеть верный id, иначе срабатывает запасной find по hero_id (первый дубль)
     const modalEl = document.getElementById('modal');
     if (modalEl) modalEl.dataset.barracksRecordId = String(b.id);
@@ -2330,144 +2345,6 @@ function openBarracksHeroModal(barracksId) {
     document.getElementById('modal').classList.add('show');
     document.body.style.overflow = 'hidden';
     closeTreePanel();
-}
-function showBarracksHeroInfo(hero, b) {
-    let modal = document.getElementById('barracksHeroModal');
-    if (!modal) {
-        modal = document.createElement('div'); modal.id='barracksHeroModal'; modal.className='auth-modal';
-        modal.innerHTML = '<div class="auth-dialog" style="max-width:700px; max-height:90vh; overflow-y:auto;"><button class="auth-close" id="bhClose">×</button><div id="bhContent"></div></div>';
-        document.body.appendChild(modal);
-       
-        modal.querySelector('#bhClose').addEventListener('click', () => modal.classList.remove('show'));
-    }
-    const img = fileCellToUrl(hero[HERO_FIELDS.image]); const imgSrc = img?getOptimizedImageUrl(img):'';
-    const calc = calculateStatsWithSelections(hero, b.talent_selections || {}, b.talent_selections && Object.keys(b.talent_selections).length ? 'manual' : 'none');
-    const tagsHtml = (hero._tags||[]).map(t => { const cls=getTagClass(t); return `<span class="tag ${cls}" style="display:inline-block;font-size:12px;font-weight:600;padding:4px 12px;border-radius:12px;color:#fff;background:var(--${cls.replace('tag-','')});margin:2px;">#${t}</span>`; }).join('');
-    const maxStars = parseInt(hero[HERO_FIELDS.stars]) || 5;
-    document.getElementById('bhContent').innerHTML = `
-        <div style="display:grid; grid-template-columns:200px 1fr; gap:16px; align-items:start;">
-            <div style="background:var(--element-unknown);border-radius:12px;padding:8px;text-align:center;">${imgSrc?`<img src="${imgSrc}" style="width:100%;max-height:220px;object-fit:contain;" onerror="this.onerror=null;this.src='${img}'">`:''}</div>
-            <div>
-                <h2 style="margin:0 0 8px;">${hero[HERO_FIELDS.name]}</h2>
-                <div style="font-size:13px;opacity:0.8;margin-bottom:8px;">${hero[HERO_FIELDS.element]} • ${b.star_level}/${maxStars}★ • ${hero[HERO_FIELDS.clazz]}</div>
-                <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:10px;"><span>Сила: ${b.power!=null?b.power:(toNum(hero[HERO_FIELDS.power])||'—')}</span><span>Сила_расчет: ${calcPower(hero, b.star_level, b.talent_selections || {}, b.skill_level)}</span><span><span class="icon-sword"></span> ${calc.attack}</span>
-<span><span class="icon-shield"></span> ${calc.defense}</span><span><span class="icon-health"></span> ${calc.hp}</span></div>
-
-               <div style="font-size:13px;margin-bottom:6px;"><b>В казарме:</b> навык ${b.skill_level}, ${b.star_level}/${maxStars}★</div>
-                <div style="font-size:13px;margin-bottom:6px;"><b>Скорость маны:</b> ${hero[HERO_FIELDS.mana]||'—'} · <b>Цели:</b> ${hero[HERO_FIELDS.attackType]||'—'}</div>
-                <div style="font-size:13px;margin-bottom:6px;"><b>Призыв:</b> ${hero[HERO_FIELDS.summon]||'—'}</div>
-            </div>
-        </div>
-        <h3 style="margin:16px 0 6px;font-size:15px;">Способности</h3>
-        <div style="white-space:pre-line;font-size:13px;line-height:1.5;">${String(hero[HERO_FIELDS.abilities]||'—').replace(/^'|'$/g,'')}</div>
-        <h3 style="margin:14px 0 6px;font-size:15px;">Пассивная способность</h3>
-        <div style="white-space:pre-line;font-size:13px;line-height:1.5;">${String(hero[HERO_FIELDS.passive]||'—').replace(/^'|'$/g,'')}</div>
-        ${tagsHtml?`<h3 style="margin:14px 0 6px;font-size:15px;">Теги</h3><div>${tagsHtml}</div>`:''}
-        <div style="margin-top:16px;display:flex;gap:8px;flex-wrap:wrap;">
-            <button class="btn primary" id="bhEdit">Изменить прокачку</button>
-        </div>`;
-    modal.classList.add('show');
-    document.getElementById('bhEdit').addEventListener('click', () => { modal.classList.remove('show'); openEditBarracksModal(b.id); });
-}
-
-function openEditBarracksModal(barracksId) {
-    const b = barracksData.find(x => String(x.id) === String(barracksId));
-    if (!b) { alert('Запись не найдена: id ' + barracksId); return; }
-    const hero = getBarracksHeroRecord(b); if(!hero) return;
-    let modal = document.getElementById('editBarracksModal');
-    if (!modal) {
-        modal = document.createElement('div'); modal.id='editBarracksModal'; modal.className='auth-modal';
-        modal.innerHTML = `<div class="auth-dialog" style="max-width:480px;">
-            <button class="auth-close" id="ebClose">×</button>
-            <h3 style="margin:0 0 16px;">Изменить: <span id="ebName"></span></h3>
-                <div class="auth-form active" style="gap:12px;">
-                <label>Звёзды <select id="ebStars"></select></label>
-                <label>Уровень навыка <select id="ebSkill"><option>2/8</option><option>3/8</option><option>4/8</option><option>5/8</option><option>6/8</option><option>7/8</option><option>8/8</option></select></label>
-                <button class="auth-submit" id="ebSave">Сохранить</button>
-                <button type="button" class="btn" id="ebTalents" style="margin-top:4px;">Таланты</button>
-                <button type="button" class="btn" id="ebDuplicate" style="margin-top:4px;">Дублировать</button>
-                <div class="auth-error" id="ebError"></div>
-            </div>
-        </div>`;
-        document.body.appendChild(modal);
-       
-        modal.querySelector('#ebClose').addEventListener('click', () => modal.classList.remove('show'));
-    }
-  if (modal) modal.dataset.barracksId = String(b.id); // <-- ДОБАВЛЕНО: id ЗАПИСИ на модалку «Изменить»      
-  document.getElementById('ebName').textContent = hero[HERO_FIELDS.name];
-    const maxStars = hero ? (parseInt(hero[HERO_FIELDS.stars]) || 5) : 5;
-    const sel = document.getElementById('ebStars'); sel.innerHTML = '';
-    for (let s=1; s<=maxStars; s++) { const o=document.createElement('option'); o.value=s; o.textContent=s+'/'+maxStars+'★'; if(s===b.star_level) o.selected=true; sel.appendChild(o); }
-    document.getElementById('ebSkill').value = b.skill_level;
-       document.getElementById('ebError').textContent = '';
-
-    // Кнопка «Таланты» — активна только при максимуме звёзд и навыке 8/8
-    const talentsBtn = document.getElementById('ebTalents');
-    function updateTalentsBtn() {
-        const curStars = parseInt(document.getElementById('ebStars').value) || 1;
-        const curSkill = document.getElementById('ebSkill').value;
-        const canEdit = curStars === maxStars && curSkill === '8/8';
-        talentsBtn.disabled = !canEdit;
-        talentsBtn.style.opacity = canEdit ? '1' : '0.5';
-        talentsBtn.style.cursor = canEdit ? 'pointer' : 'not-allowed';
-        talentsBtn.title = canEdit ? 'Настроить таланты' : 'Таланты доступны только при максимуме звёзд и навыке 8/8';
-    }
-    document.getElementById('ebStars').onchange = updateTalentsBtn;
-    document.getElementById('ebSkill').onchange = updateTalentsBtn;
-    updateTalentsBtn();
-
-    talentsBtn.onclick = () => {
-        const curStars = parseInt(document.getElementById('ebStars').value) || 1;
-        const curSkill = document.getElementById('ebSkill').value;
-        if (curStars !== maxStars || curSkill !== '8/8') return;
-        // Сохраняем текущие значения в b, чтобы таланты применялись к актуальной прокачке
-        b.star_level = curStars; b.skill_level = curSkill;
-        modal.classList.remove('show');
-        openTalentEditorForBarracks(b.id);
-    };
-
-    modal.classList.add('show');
-        document.getElementById('ebSave').onclick = async () => {
-    const modalEl = document.getElementById('editBarracksModal');
-        const recId = modalEl && modalEl.dataset.barracksId ? String(modalEl.dataset.barracksId) : null;
-    if (recId == null) { document.getElementById('ebError').textContent = 'Не выбрана запись'; return; }
-    const rec = barracksData.find(x => String(x.id) === String(recId));
-    if (!rec) { document.getElementById('ebError').textContent = 'Запись не найдена'; return; }
-    const star_level = parseInt(document.getElementById('ebStars').value) || 1;
-    const skill_level = document.getElementById('ebSkill').value;
-    if (star_level > maxStars) { document.getElementById('ebError').textContent = 'Звёзд не может быть больше '+maxStars; return; }
-    const hasTalents = rec.talent_selections && Object.keys(rec.talent_selections).length > 0;
-    const isDowngrade = (star_level < maxStars) || (skill_level !== '8/8');
-    let talent_selections = rec.talent_selections || {};
-    if (hasTalents && isDowngrade) {
-        if (!confirm('При понижении звёзд или навыка таланты будут сброшены. Продолжить?')) return;
-        talent_selections = {};
-    }
-        const power_calc = calcPower(hero, star_level, talent_selections, skill_level);
-    const { error } = await supabaseClient.from('user_heroes').update({ star_level, skill_level, talent_selections, power_calc }).eq('id', rec.id);
-    if (error) { document.getElementById('ebError').textContent = error.message; return; }
-    rec.star_level = star_level; rec.skill_level = skill_level; rec.talent_selections = talent_selections; rec.power_calc = power_calc;
-
-    modal.classList.remove('show'); renderBarracks(); refreshMainCounters();
-};
-      document.getElementById('ebDuplicate').onclick = async () => {
-        // Создаём копию записи с теми же параметрами, quantity = 1
-                            const { data, error } = await supabaseClient.from('user_heroes').insert({
-            user_id: currentUser.id,
-            hero_id: b.hero_id,
-            quantity: 1,
-            star_level: b.star_level,
-            skill_level: b.skill_level,
-            talent_selections: b.talent_selections || {},
-            power: (b.power!=null && b.power!=='') ? b.power : (toNum(hero[HERO_FIELDS.power])||0),
-            power_calc: calcPower(hero, b.star_level, b.talent_selections, b.skill_level)
-        }).select().single();
-        if (error) { document.getElementById('ebError').textContent = error.message; return; }
-        barracksData.push(data);
-        modal.classList.remove('show');
-        renderBarracks();
-        refreshMainCounters();
-    };
 }
   async function deleteBarracksRecord(id) {
     if (!confirm('Удалить этого героя из казармы?')) return;
@@ -2481,19 +2358,6 @@ let addHeroContext = { mode:'cabinet', heroId:null };
 function initAddHeroModal() {
      const select = document.getElementById('addHeroSelect');
     select.innerHTML = allHeroes.slice().sort((a,b)=>a[HERO_FIELDS.name].localeCompare(b[HERO_FIELDS.name],'ru')).map(h => `<option value="${h[HERO_FIELDS.id]}">${h[HERO_FIELDS.name]} (${h[HERO_FIELDS.element]}, ${h[HERO_FIELDS.clazz]})</option>`).join('');
-    function updateStars(heroId) {
-        const hero = allHeroes.find(h => String(h[HERO_FIELDS.id]) === String(heroId));
-        const max = hero ? (parseInt(hero[HERO_FIELDS.stars])||5) : 5;
-        const sel = document.getElementById('addHeroStars'); sel.innerHTML = '';
-        for (let s=1; s<=max; s++) {
-            const o = document.createElement('option');
-            o.value = s; o.textContent = s+'/'+max+'★';
-            if (s === max) o.selected = true;
-            sel.appendChild(o);
-        }
-    }
-    select.addEventListener('change', () => updateStars(parseInt(select.value)));
-    updateStars(parseInt(select.value));
     document.getElementById('addHeroToBarracksBtn').addEventListener('click', () => openAddHeroModal('cabinet', null));
     document.getElementById('addHeroClose').addEventListener('click', () => document.getElementById('addHeroModal').classList.remove('show'));
     document.getElementById('addHeroSubmit').addEventListener('click', async () => {
@@ -2501,75 +2365,46 @@ function initAddHeroModal() {
         let heroId;
         if (addHeroContext.mode === 'card') heroId = addHeroContext.heroId;
         else heroId = parseInt(select.value);
-        const star_level = parseInt(document.getElementById('addHeroStars').value) || 1;
-        const skill_level = document.getElementById('addHeroSkill').value;
-        // Проверка: star_level не больше максимума
+        // Прокачка больше не выбирается: герой всегда добавляется на максимуме
         const hero = allHeroes.find(h => String(h[HERO_FIELDS.id]) === String(heroId));
-        const maxStars = hero ? (parseInt(hero[HERO_FIELDS.stars])||5) : 5;
-        if (star_level > maxStars) { errEl.textContent = 'Звёзд не может быть больше '+maxStars; return; }
-        // Таланты из карточки — только при макс. звёздах и навыке 8/8 (условие sanitizeBarracksRec)
-        let sels = {};
-        if (addHeroContext.mode === 'card' && addHeroContext.talents && star_level === maxStars && skill_level === '8/8') {
-            sels = addHeroContext.talents;
-        }
-        const { data, error } = await supabaseClient.from('user_heroes').insert({ user_id: currentUser.id, hero_id: heroId, quantity: 1, star_level, skill_level, talent_selections: sels, power: toNum(hero[HERO_FIELDS.power])||0, power_calc: calcPower(hero, star_level, sels, skill_level) }).select().single();
+        if (!hero) { errEl.textContent = 'Герой не найден'; return; }
+        const star_level = parseInt(hero[HERO_FIELDS.stars])||5;
+        const skill_level = '8/8';
+        const { data, error } = await supabaseClient.from('user_heroes').insert({ user_id: currentUser.id, hero_id: heroId, quantity: 1, star_level, skill_level, talent_selections: {}, power: toNum(hero[HERO_FIELDS.power])||0, power_calc: calcPower(hero, star_level, {}, skill_level) }).select().single();
         if (error) { errEl.textContent = error.message; return; }
         barracksData.push(data);
         document.getElementById('addHeroModal').classList.remove('show');
         renderBarracks(); refreshMainCounters();
     });
 }
-function openAddHeroModal(mode, heroId, withTalents) {
-    addHeroContext = { mode, heroId,
-        talents: (withTalents && currentHeroTalents && Object.keys(currentHeroTalents).length) ? { ...currentHeroTalents } : null };
+function openAddHeroModal(mode, heroId) {
+    addHeroContext = { mode, heroId };
     const sw = document.getElementById('addHeroSelectWrap'), nw = document.getElementById('addHeroNameWrap');
     if (mode === 'card' && heroId) {
         const hero = allHeroes.find(h => String(h[HERO_FIELDS.id]) === String(heroId));
         sw.style.display = 'none'; nw.style.display = 'block'; nw.textContent = hero ? hero[HERO_FIELDS.name] : '';
-        const max = hero ? (parseInt(hero[HERO_FIELDS.stars])||5) : 5;
-        const sel = document.getElementById('addHeroStars'); sel.innerHTML = '';
-        for (let s=1; s<=max; s++) {
-            const o = document.createElement('option');
-            o.value = s; o.textContent = s+'/'+max+'★';
-            if (s === max) o.selected = true;
-            sel.appendChild(o);
-        }
     } else {
         sw.style.display = ''; nw.style.display = 'none';
-        const select = document.getElementById('addHeroSelect');
-        const heroIdFromSelect = parseInt(select.value);
-        const hero = allHeroes.find(h => String(h[HERO_FIELDS.id]) === String(heroIdFromSelect));
-        const max = hero ? (parseInt(hero[HERO_FIELDS.stars])||5) : 5;
-        const sel = document.getElementById('addHeroStars'); sel.innerHTML = '';
-        for (let s=1; s<=max; s++) {
-            const o = document.createElement('option');
-            o.value = s; o.textContent = s+'/'+max+'★';
-            if (s === max) o.selected = true;
-            sel.appendChild(o);
-        }
     }
-    document.getElementById('addHeroSkill').value = '2/8';
     document.getElementById('addHeroError').textContent = '';
-    // Таланты из карточки — фиксируем максимальную прокачку
-    const hint = document.getElementById('addHeroTalentsHint');
-    const starsEl = document.getElementById('addHeroStars');
-    const skillEl = document.getElementById('addHeroSkill');
-    if (hint) {
-        if (addHeroContext.talents) {
-            const hm = allHeroes.find(x => String(x[HERO_FIELDS.id]) === String(addHeroContext.heroId));
-            const max = hm ? (parseInt(hm[HERO_FIELDS.stars])||5) : 5;
-            if (starsEl) { starsEl.value = String(max); starsEl.disabled = true; }
-            if (skillEl) { skillEl.value = '8/8'; skillEl.disabled = true; }
-            hint.style.display = 'block';
-            hint.style.color = 'var(--text-color)';
-            hint.textContent = 'Добавится с макс. прокачкой ('+max+'★) и навыком 8/8 — таланты сохранятся';
-        } else {
-            hint.style.display = 'none';
-            if (starsEl) starsEl.disabled = false;
-            if (skillEl) skillEl.disabled = false;
-        }
-    }
     document.getElementById('addHeroModal').classList.add('show');
+}
+async function addHeroDirectly(hero, withTalents) {
+    // Прямое добавление из галереи: максимальные звёзды и навык 8/8,
+    // таланты берутся из карточки галереи, если выбраны
+    if (!currentUser) return;
+    const heroId = parseInt(hero[HERO_FIELDS.id]);
+    const max = parseInt(hero[HERO_FIELDS.stars]) || 5;
+    const sels = (withTalents && currentHeroTalents && Object.keys(currentHeroTalents).length) ? { ...currentHeroTalents } : {};
+    const { data, error } = await supabaseClient.from('user_heroes').insert({
+        user_id: currentUser.id, hero_id: heroId, quantity: 1,
+        star_level: max, skill_level: '8/8', talent_selections: sels,
+        power: toNum(hero[HERO_FIELDS.power])||0,
+        power_calc: calcPower(hero, max, sels, '8/8')
+    }).select().single();
+    if (error) { alert('Не удалось добавить героя: ' + error.message); return; }
+    barracksData.push(data);
+    renderBarracks(); refreshMainCounters();
 }
 function refreshMainCounters() {
     const counts = {};
@@ -2581,7 +2416,7 @@ function refreshMainCounters() {
     });
 }
 function openTalentEditorForBarracks(barracksId) {
-    const b = barracksData.find(x => x.id === barracksId); if(!b) return;
+    const b = barracksData.find(x => String(x.id) === String(barracksId)); if(!b) return;
     const hero = getBarracksHeroRecord(b); if(!hero) return;
 
     let modal = document.getElementById('barracksTalentModal');
@@ -2738,7 +2573,7 @@ function initCabinet() {
     document.getElementById('logoutBtn').addEventListener('click', async () => {
         await supabaseClient.auth.signOut();
         currentUser = null; updateAuthButton();
-        ['addHeroModal','eventModal','slotPickerModal','authModal','barracksHeroModal','editBarracksModal'].forEach(id => { const el=document.getElementById(id); if(el) el.classList.remove('show'); });
+        ['addHeroModal','eventModal','slotPickerModal','authModal','barracksTalentModal'].forEach(id => { const el=document.getElementById(id); if(el) el.classList.remove('show'); });
         document.body.style.overflow = '';
         closeCabinet();
     });
@@ -3188,7 +3023,7 @@ function renderSlotHtml(cell, teamIndex, slot, isDefense) {
         <button class="slot-remove" data-action="remove-slot" data-team-id="${cell.id}">×</button>
         <div class="slot-img-wrap">${src ? `<img src="${src}" onerror="this.onerror=null;this.src='${img}'">` : ''}</div>
         <div class="slot-name">${hero[HERO_FIELDS.name]}</div>
-        <div class="slot-progress">${hr.star_level}/${parseInt(hero[HERO_FIELDS.stars])||5}★ · ${hr.skill_level}</div>
+        <div class="slot-progress">${parseInt(hero[HERO_FIELDS.stars])||5}★</div>
     </div>`;
 }
 function attachTeamSlotEvents(container) {
@@ -3309,7 +3144,7 @@ function renderSlotPickerList(query) {
         const isCur = curId !== null && String(b.id) === curId;
         return `<div class="slot-picker-item${isCur?' sp-current':''}" data-user-hero-id="${b.id}">
             ${src?`<img src="${src}" onerror="this.onerror=null;this.src='${img}'">`:''}
-            <div><div class="sp-name">${h[HERO_FIELDS.name]}</div><div class="sp-meta">${b.star_level}/${h[HERO_FIELDS.stars]}★ • ${b.skill_level} • ${h[HERO_FIELDS.clazz]}${isCur?' · сейчас в слоте':''}</div></div>
+            <div><div class="sp-name">${h[HERO_FIELDS.name]}</div><div class="sp-meta">${h[HERO_FIELDS.stars]}★ • ${h[HERO_FIELDS.clazz]}${isCur?' · сейчас в слоте':''}</div></div>
         </div>`; 
     }).join('');
    list.querySelectorAll('.slot-picker-item').forEach(el => el.addEventListener('click', () => placeHeroInSlot(el.dataset.userHeroId)));
@@ -3422,7 +3257,7 @@ function renderCards(heroes){
             '<div class="stats">'+renderCardStats(r)+'</div>'+(has?'<button class="toggle-abilities" data-idx="'+i+'">Показать способности</button><div class="card-abilities-full" id="abilities-'+i+'">'+cl.replace(/\n/g,'<br>')+'</div>':'')+'</article>';
     }).join('');
     document.querySelectorAll('.toggle-abilities').forEach(btn => btn.addEventListener('click', function(e){ e.stopPropagation(); let idx=this.dataset.idx; let div=document.getElementById('abilities-'+idx); if(div.style.display==='block'){ div.style.display='none'; this.textContent='Показать способности'; } else { div.style.display='block'; this.textContent='Скрыть способности'; } }));
-    document.querySelectorAll('.add-to-barracks-btn').forEach(btn => btn.addEventListener('click', (e) => { e.stopPropagation(); openAddHeroModal('card', parseInt(btn.dataset.heroId)); }));
+    document.querySelectorAll('.add-to-barracks-btn').forEach(btn => btn.addEventListener('click', (e) => { e.stopPropagation(); const hero = allHeroesById[parseInt(btn.dataset.heroId)]; if (hero) addHeroDirectly(hero, false); }));
 }
 
 // ===== ATTACHEVENTS (новая версия с проверкой контекста фильтров) =====
