@@ -603,6 +603,11 @@ header { position:sticky; top:48px; z-index:85; background:var(--header-bg); col
 .team-card .team-card-head { display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; }
 .team-card .team-card-head h4 { margin:0; font-size:14px; }
 .team-card-head .team-pow { margin-left:auto; font-size:13px; font-weight:600; color:var(--text-color); opacity:0.75; white-space:nowrap; }
+.team-comment-row { width:100%; }
+.team-comment-input { width:100%; box-sizing:border-box; padding:8px 12px; font-size:14px; border:1px solid var(--checkbox-border); border-radius:8px; background:var(--card-bg); color:var(--text-color); }
+.team-comment-input:focus { outline:none; border-color:#227BBC; box-shadow:0 0 0 2px rgba(34,123,188,0.15); }
+.team-comment-input::placeholder { opacity:0.55; }
+@media (max-width: 768px) { .team-comment-input { font-size:13px; padding:7px 10px; } }
 .slot-picker-list { display:grid; grid-template-columns:repeat(auto-fill, minmax(150px, 1fr)); gap:8px; max-height:340px; overflow-y:auto; }
 .slot-picker-item { display:flex; align-items:center; gap:8px; padding:6px; border:1px solid var(--border-color); border-radius:8px; cursor:pointer; transition:background 0.15s; }
 .slot-picker-item:hover { background:var(--secondary-color); }
@@ -3124,7 +3129,7 @@ function renderEventView() {
                 html += `<div class="team-card" data-team-index="defense" style="border:2px solid #e03131;">
     <div class="team-card-head"><h4 style="color:#e03131;">Команда обороны (КО)</h4>${powBadge(defPow)}</div>
             <div class="team-comment-row" style="margin-bottom:8px;">
-                <input type="text" class="team-comment-input" data-team-index="defense" maxlength="100" placeholder="Комментарий к КО"
+                <input type="text" class="team-comment-input" data-team-index="defense" maxlength="100" placeholder="Комментарий к КО" value="${defComment}">
             </div>
            <div class="team-slots">${[1,2,3,4,5].map(slot => { const cell = defCells.find(s=>s.slot===slot); return renderSlotHtml(cell, 'defense', slot, true); }).join('')}</div>
         </div>`;
@@ -3137,7 +3142,7 @@ function renderEventView() {
         html += `<div class="team-card" data-team-index="${idx}">
    <div class="team-card-head"><h4>Команда ${idx}</h4>${powBadge(teamPow)}</div>
             <div class="team-comment-row" style="margin-bottom:8px;">
-                <input type="text" class="team-comment-input" data-team-index="${idx}" maxlength="100" placeholder="Комментарий (добив, манорезы, финиш мастера и т.д.)"
+                <input type="text" class="team-comment-input" data-team-index="${idx}" maxlength="100" placeholder="Комментарий (добив, манорезы, финиш мастера и т.д.)" value="${comment}">
             </div>
             <div class="team-slots">${[1,2,3,4,5].map(slot => { const cell = slots.find(s=>s.slot===slot); return renderSlotHtml(cell, idx, slot, false); }).join('')}</div>
         </div>`;
