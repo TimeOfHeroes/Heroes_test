@@ -1618,7 +1618,12 @@ function renderTalentTree(hero, selections, mode, tableElOverride) {
                 }
 
                 // Перерисовываем дерево с актуальными selections/mode
-             renderTalentTree(heroData, selections, activeMode, tableEl);
+                const clickedTid = parseInt(cell.dataset.talentId);
+                renderTalentTree(heroData, selections, activeMode, tableEl);
+                if (clickedTid) {
+                    const newCell = tableEl.querySelector('.talent-cell[data-talent-id="' + clickedTid + '"]');
+                    if (newCell) { const r = newCell.getBoundingClientRect(); showTalentTooltip(clickedTid, r.right, r.top); }
+                }
             });
         });
     }
