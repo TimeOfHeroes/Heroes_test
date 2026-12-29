@@ -503,15 +503,15 @@ header { position:sticky; top:48px; z-index:85; background:var(--header-bg); col
 @media (max-width: 480px) { .auth-dialog { padding:24px 18px; } }
 
 /* ===== ЛК ===== */
-.cabinet { max-width:1400px; margin:0 auto; padding:20px; min-height:calc(100vh - var(--hdrH)); }
-.cabinet-header { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:20px; padding-bottom:12px; border-bottom:1px solid var(--border-color); }
+.cabinet { max-width:1400px; margin:0 auto; padding:20px; min-height:calc(100vh - var(--hdrH)); --cab-pad:20px; }
+.cabinet-header { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:0; padding-bottom:0; }
 .cabinet-tabs { display:flex; gap:4px; }
 .cabinet-tab { padding:8px 18px; font-size:15px; font-weight:600; border:none; border-bottom:2px solid transparent; background:none; color:var(--text-color); opacity:0.6; cursor:pointer; transition:all 0.2s; }
 .cabinet-tab.active { opacity:1; border-bottom-color:#227BBC; color:#227BBC; }
 .cabinet-user { display:flex; align-items:center; gap:10px; font-size:13px; }
 .cabinet-panel { display:none; }
 .cabinet-panel.active { display:block; }
-.cabinet-toolbar { display:flex; gap:10px; margin-bottom:16px; flex-wrap:wrap; position:sticky; top:48px; z-index:95; background:var(--card-bg); }
+.cabinet-toolbar { display:flex; gap:10px; margin-bottom:16px; flex-wrap:wrap; position:sticky; top:48px; z-index:95; background:var(--card-bg); margin-left:calc(50% - 50vw); margin-right:calc(50% - 50vw); padding:8px max(var(--cab-pad), calc((100vw - 1360px) / 2)) 12px; }
 .cabinet-search { flex:1; min-width:200px; padding:8px 12px; font-size:14px; border:1px solid var(--checkbox-border); border-radius:8px; background:var(--card-bg); color:var(--text-color); }
 .cabinet-empty { text-align:center; padding:40px 20px; opacity:0.6; font-size:15px; }
 #cabinetBarracks .cabinet-toolbar { flex-wrap:nowrap; align-items:center; gap:6px; }
@@ -640,7 +640,7 @@ header { position:sticky; top:48px; z-index:85; background:var(--header-bg); col
 }
 
 @media (max-width: 768px) {
-    .cabinet { padding: 12px; }
+    .cabinet { padding: 12px; --cab-pad: 12px; }
     .cabinet-header { flex-direction: column; align-items: stretch; }
     .cabinet-user { justify-content: space-between; }
     .barracks-list { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
