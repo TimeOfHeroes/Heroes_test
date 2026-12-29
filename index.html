@@ -79,7 +79,6 @@
   --icon-star: url('https://baserow-backend-production20240528124524339000000001.s3.amazonaws.com/user_files/pT6nD4eBcSwbizFIyHYXJJbLjkavvGNR_f366e9997e66d9418f51ccf4ddfe49271ad72221ed6aeb16b74c9ac34b6d987d.svg');
   --icon-tree: url('https://baserow-backend-production20240528124524339000000001.s3.amazonaws.com/user_files/B8DMifczdAzQiFisHhqXRU5Gk5gmFRWj_5ff6b7ccab8b189f829ce3b4bc0974e78a764f0c83b248388c2037444dd873e5.svg');
   --icon-upgrade: url('https://baserow-backend-production20240528124524339000000001.s3.amazonaws.com/user_files/YpiBSmwAWmBJR2EnXfdUKY6GUZCOxZCP_aa2bee0d91297c694915411d9606c3cbfc6882ea5980a5e7956f489c8a92b6bb.svg');
-  --icon-power: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><g fill='%23111111'><rect x='15.5' y='2.5' width='5' height='10.5' rx='2.5'/><circle cx='12.6' cy='7.6' r='3.4'/><rect x='5.5' y='10.8' width='11.5' height='4.6' rx='2.3'/><rect x='2' y='9' width='5.2' height='8.2' rx='2.2'/></g></svg>");
 }
 @media (prefers-color-scheme: dark) {
   :root {
@@ -95,19 +94,17 @@
     --icon-sword: url('https://baserow-backend-production20240528124524339000000001.s3.amazonaws.com/user_files/gllL6hA7DCrheRotrjwMcUBdhHJBkNjD_8ba1f682191d050aedc86c69d7e4560686611677b317608f394a02c337ed1de1.svg');
     --icon-shield: url('https://baserow-backend-production20240528124524339000000001.s3.amazonaws.com/user_files/I2KgfgksC7rQkmeLwyhNXecvFLwOT7Tv_7cf1eeb5551251f6cc76573222f9651d4fb64b7ec517cee5a4635de6568d05d5.svg');
     --icon-health: url('https://baserow-backend-production20240528124524339000000001.s3.amazonaws.com/user_files/kOIG4kluRjp8R9YYdRhrbzc9yBbKXF7q_a42e6d20f7225db05f5e6dc9e2d61aff8f478e24523d3e77617b9ddedd44341d.svg');
-    --icon-power: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><g fill='%23eeeeee'><rect x='15.5' y='2.5' width='5' height='10.5' rx='2.5'/><circle cx='12.6' cy='7.6' r='3.4'/><rect x='5.5' y='10.8' width='11.5' height='4.6' rx='2.3'/><rect x='2' y='9' width='5.2' height='8.2' rx='2.2'/></g></svg>");
   }
 }
 html, body { margin:0; padding:0; height:100%; overflow:auto; }
 body { font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif; background: var(--bg-color); color: var(--text-color); line-height:1.4; overflow-x:hidden; }
 * { box-sizing: border-box; }
-  .icon-sword, .icon-shield, .icon-health, .icon-power, .icon-star, .icon-tree, .icon-upgrade {
+  .icon-sword, .icon-shield, .icon-health, .icon-star, .icon-tree, .icon-upgrade {
   display: inline-block; background-size: contain; background-repeat: no-repeat; background-position: center;
   flex-shrink: 0; vertical-align: middle;
 }
 .icon-sword { width:18px; height:18px; background-image: var(--icon-sword); }
 .icon-sword-lg { width:20px; height:20px; }
-.icon-power { width:18px; height:18px; background-image: var(--icon-power); }
 .icon-shield { width:18px; height:18px; background-image: var(--icon-shield); }
 .icon-health { width:18px; height:18px; background-image: var(--icon-health); }
 .icon-star { width:16px; height:16px; background-image: var(--icon-star); }
@@ -297,9 +294,10 @@ header { position:sticky; top:48px; z-index:85; background:var(--header-bg); col
 .hero-stats-row { display:flex; flex-wrap:wrap; align-items:center; gap:4px 12px; margin:0 0 41px 0; }
 .hero-stats-grid { display:flex; flex-wrap:wrap; align-items:flex-start; gap:6px 22px; }
 .hero-stats-row .stat-item { display:flex; flex-direction:column; align-items:center; gap:3px; font-weight:600; font-size:15px; overflow:visible !important; }
-.hero-stats-row .stat-item .icon-sword, .hero-stats-row .stat-item .icon-shield, .hero-stats-row .stat-item .icon-health, .hero-stats-row .stat-item .icon-power { flex-shrink:0 !important; overflow:visible !important; padding:0 !important; margin:0 !important; }
+.hero-stats-row .stat-item .icon-sword, .hero-stats-row .stat-item .icon-shield, .hero-stats-row .stat-item .icon-health { flex-shrink:0 !important; overflow:visible !important; padding:0 !important; margin:0 !important; }
 .hero-stats-row .stat-item .icon-sword { width:20px !important; height:20px !important; min-width:20px !important; min-height:20px !important; max-width:20px !important; max-height:20px !important; }
-.hero-stats-row .stat-item .icon-shield, .hero-stats-row .stat-item .icon-health, .hero-stats-row .stat-item .icon-power { width:18px !important; height:18px !important; min-width:18px !important; min-height:18px !important; max-width:18px !important; max-height:18px !important; }
+.hero-stats-row .stat-item .icon-shield, .hero-stats-row .stat-item .icon-health { width:18px !important; height:18px !important; min-width:18px !important; min-height:18px !important; max-width:18px !important; max-height:18px !important; }
+.hero-stats-row .stat-item .pw-emoji { font-size:19px; line-height:20px; }
 .hero-stats-row .stat-item .stat-value { display:block; line-height:1.1; }
 .hero-stats-row .talent-controls { display:flex !important; flex-wrap:wrap !important; align-items:center !important; gap:6px !important; margin:0 !important; padding:0 !important; }
 .hero-stats-row .talent-controls .select-wrapper { position:relative !important; flex:0 1 auto !important; min-width:130px !important; max-width:170px !important; display:inline-block !important; }
@@ -358,7 +356,7 @@ header { position:sticky; top:48px; z-index:85; background:var(--header-bg); col
   .nav-close img { width:40px !important; height:40px !important; min-width:40px !important; min-height:40px !important; max-width:40px !important; max-height:40px !important; margin:-1px !important; }
   .modal .dialog .modal-content { grid-template-columns:1fr; gap:12px; padding:12px; padding-top:64px; padding-bottom:calc(env(safe-area-inset-bottom, 20px) + 80px); }
   .modal { padding:0 !important; align-items:stretch !important; }
-  .dialog { height:100vh !important; max-height:100vh !important; width:100% !important; max-width:100% !important; border-radius:0 !important; }
+  .dialog { height:100vh !important; height:100dvh !important; max-height:100vh !important; max-height:100dvh !important; width:100% !important; max-width:100% !important; border-radius:0 !important; }
   .info-container { padding-bottom:20px !important; }
   .summon-text { font-size:14px !important; margin-top:6px !important; }
   .open-img { font-size:11px !important; margin-top:4px !important; }
@@ -414,7 +412,7 @@ header { position:sticky; top:48px; z-index:85; background:var(--header-bg); col
     .barracks-table th, .barracks-table td { padding:6px; font-size:11px; }
 }
 @media (max-width:768px) { .tree-panel { width:340px; } .talent-cell { width:55px; height:55px; } }
-@media (max-width:480px) { .tree-panel { width:auto; max-width:none; top:auto; bottom:calc(20px + env(safe-area-inset-bottom, 0px)); left:10px; right:10px; transform:none; height:auto; max-height:calc(100vh - 40px - env(safe-area-inset-bottom, 0px)); } .tree-header { flex-shrink:0; cursor:default; } .tree-content { max-height:none; flex:1; min-height:0; } .talent-cell { width:45px; height:45px; } }
+@media (max-width:480px) { .tree-panel { width:auto; max-width:none; top:auto; bottom:calc(20px + env(safe-area-inset-bottom, 0px)); left:10px; right:10px; transform:none; height:auto; max-height:calc(100vh - 40px - env(safe-area-inset-bottom, 0px)); max-height:calc(100dvh - 40px - env(safe-area-inset-bottom, 0px)); } .tree-header { flex-shrink:0; cursor:default; } .tree-content { max-height:none; flex:1; min-height:0; } .talent-cell { width:45px; height:45px; } }
 .info-modal { position:fixed; inset:0; background:rgba(0,0,0,.7); display:none; align-items:center; justify-content:center; padding:20px; z-index:2001; }
 .info-modal.show { display:flex; }
 .info-dialog { background:var(--card-bg); border-radius:16px; padding:30px; max-width:500px; width:90%; position:relative; }
@@ -446,7 +444,7 @@ header { position:sticky; top:48px; z-index:85; background:var(--header-bg); col
 .meta:last-of-type { margin-bottom:4px; }
 .stats { margin:8px 12px 4px; display:flex; gap:6px; flex-wrap:wrap; justify-content:center; font-weight:600; font-size:13px; }
 .stats .pill { font-size:12px; padding:4px 10px; display:flex; align-items:center; gap:4px; border-radius:999px; white-space:nowrap; font-weight:500; box-shadow:0 1px 3px rgba(0,0,0,0.05); }
-.stats .pill .icon-sword, .stats .pill .icon-shield, .stats .pill .icon-health, .stats .pill .icon-power { width:14px !important; height:14px !important; min-width:14px !important; min-height:14px !important; max-width:14px !important; max-height:14px !important; display:inline-block !important; vertical-align:middle !important; flex-shrink:0 !important; }
+.stats .pill .icon-sword, .stats .pill .icon-shield, .stats .pill .icon-health { width:14px !important; height:14px !important; min-width:14px !important; min-height:14px !important; max-width:14px !important; max-height:14px !important; display:inline-block !important; vertical-align:middle !important; flex-shrink:0 !important; }
 .card[data-element="Синий"] .pill { background-color:var(--pill-blue); }
 .card[data-element="Зеленый"] .pill { background-color:var(--pill-green); }
 .card[data-element="Красный"] .pill { background-color:var(--pill-red); }
@@ -545,7 +543,7 @@ header { position:sticky; top:48px; z-index:85; background:var(--header-bg); col
 .barracks-card[data-element="Красный"] .bc-pill { background-color:var(--pill-red); }
 .barracks-card[data-element="Фиолетовый"] .bc-pill { background-color:var(--pill-purple); }
 .barracks-card[data-element="Желтый"] .bc-pill { background-color:var(--pill-yellow); }
-.barracks-card .bc-pill .icon-sword, .barracks-card .bc-pill .icon-shield, .barracks-card .bc-pill .icon-health, .barracks-card .bc-pill .icon-power { width:12px !important; height:12px !important; min-width:12px !important; min-height:12px !important; max-width:12px !important; max-height:12px !important; }
+.barracks-card .bc-pill .icon-sword, .barracks-card .bc-pill .icon-shield, .barracks-card .bc-pill .icon-health { width:12px !important; height:12px !important; min-width:12px !important; min-height:12px !important; max-width:12px !important; max-height:12px !important; }
 .barracks-card .bc-extra { margin:4px 10px 8px; font-size:11px; text-align:center; opacity:0.8; }
 .barracks-card .bc-extra b { font-weight:700; }
 .barracks-card .bc-actions { display:flex; gap:4px; margin:0 10px 8px; }
@@ -653,7 +651,6 @@ header { position:sticky; top:48px; z-index:85; background:var(--header-bg); col
     .barracks-card .bc-pill { font-size: 10px; padding: 2px 6px; }
     .barracks-card .bc-pill .icon-sword,
     .barracks-card .bc-pill .icon-shield,
-    .barracks-card .bc-pill .icon-power,
     .barracks-card .bc-pill .icon-health { width: 10px !important; height: 10px !important; min-width: 10px !important; min-height: 10px !important; max-width: 10px !important; max-height: 10px !important; }
     .barracks-card .bc-extra { font-size: 10px; margin: 2px 8px 6px; }
     .barracks-card .bc-actions .btn { font-size: 10px; padding: 3px 4px; }
@@ -723,7 +720,9 @@ header { position:sticky; top:48px; z-index:85; background:var(--header-bg); col
 @media (max-width: 480px) {
   #barracksTalentModal .dialog {
     height: 100vh;
+    height: 100dvh;
     max-height: 100vh;
+    max-height: 100dvh;
     border-radius: 0;
   }
   #barracksTalentModal .dialog > div:last-child {
@@ -1674,7 +1673,7 @@ function renderStatsRow(hero, calc) {
     }
     if (pStar == null) { pStar = parseInt(hero[HERO_FIELDS.stars])||5; pSels = currentHeroTalents||{}; pSkill = '8/8'; }
     html += '<div class="hero-stats-grid">';
-    html += '<div class="stat-item"><span class="icon-power"></span><span class="stat-value">'+calcPower(hero, pStar, pSels, pSkill)+'</span></div>';
+    html += '<div class="stat-item"><span class="pw-emoji">💪</span><span class="stat-value">'+calcPower(hero, pStar, pSels, pSkill)+'</span></div>';
     html += '<div class="stat-item"><span class="icon-sword icon-sword-lg"></span><span class="stat-value">'+calc.attack+'</span></div>';
     html += '<div class="stat-item"><span class="icon-shield"></span><span class="stat-value">'+calc.defense+'</span></div>';
     html += '<div class="stat-item"><span class="icon-health"></span><span class="stat-value">'+calc.hp+'</span></div>';
@@ -1717,7 +1716,7 @@ function renderMetaRow(hero) {
 function renderCardStats(hero) {
     let html = '';
     const pcMax = calcPower(hero, parseInt(hero[HERO_FIELDS.stars])||5, {});
-    html += '<span class="pill" title="Сила"><span class="icon-power"></span> '+pcMax+'</span>';
+    html += '<span class="pill" title="Сила">💪 '+pcMax+'</span>';
 
     html += '<span class="pill"><span class="icon-sword"></span> '+hero[HERO_FIELDS.attack]+'</span>';
     html += '<span class="pill"><span class="icon-shield"></span> '+hero[HERO_FIELDS.defense]+'</span>';
@@ -2465,7 +2464,7 @@ function renderBarracksStats(hero, b) {
         calc = calculateStatsWithSelections(hero, b.talent_selections || {}, mode);
     } catch(e) { calc = { attack:toNum(hero[HERO_FIELDS.attack])||0, defense:toNum(hero[HERO_FIELDS.defense])||0, hp:toNum(hero[HERO_FIELDS.hp])||0 }; }
            const pc = calcPower(hero, b.star_level, b.talent_selections || {}, b.skill_level);
-    return `<span class="bc-pill" title="Сила"><span class="icon-power"></span> ${pc}</span>` +
+    return `<span class="bc-pill" title="Сила">💪 ${pc}</span>` +
            `<span class="bc-pill"><span class="icon-sword"></span> ${calc.attack}</span>` +
            `<span class="bc-pill"><span class="icon-shield"></span> ${calc.defense}</span>` +
            `<span class="bc-pill"><span class="icon-health"></span> ${calc.hp}</span>`;
@@ -2580,7 +2579,7 @@ function openTalentEditorForBarracks(barracksId) {
         modal.id = 'barracksTalentModal';
         modal.className = 'modal';
         modal.innerHTML = `
-            <div class="dialog" style="max-width:900px; width:95vw; height:85vh;">
+            <div class="dialog" style="max-width:900px; width:95vw; height:85vh; height:85dvh;">
                 <div style="display:flex; justify-content:space-between; align-items:center; padding:16px 20px; border-bottom:1px solid var(--border-color); flex-shrink:0;">
                     <h3 style="margin:0; font-size:18px;">Таланты: <span id="btName"></span></h3>
                     <button class="auth-close" id="btClose" style="position:static; font-size:28px;">×</button>
@@ -2623,7 +2622,7 @@ function openTalentEditorForBarracks(barracksId) {
             `<span><span class="icon-sword"></span> ${calc.attack}</span>` +
             `<span><span class="icon-shield"></span> ${calc.defense}</span>` +
             `<span><span class="icon-health"></span> ${calc.hp}</span>` +
-            `<span><span class="icon-power"></span> ${calcPower(hero, b.star_level, btSelections, b.skill_level)}</span>`;
+            `<span>💪 ${calcPower(hero, b.star_level, btSelections, b.skill_level)}</span>`;
     }
 
 
