@@ -348,7 +348,7 @@ header { position:sticky; top:48px; z-index:85; background:var(--header-bg); col
 .nav-close { right:64px !important; top:12px !important; width:48px !important; height:48px !important; min-width:48px !important; min-height:48px !important; }
 .nav-close img { width:36px !important; height:36px !important; min-width:36px !important; min-height:36px !important; max-width:36px !important; max-height:36px !important; }
 @media (max-width: 768px) {
-  .dialog .modal-content { padding-top:64px !important; padding-bottom:calc(env(safe-area-inset-bottom, 20px) + 80px) !important; padding-left:12px !important; padding-right:12px !important; }
+  .dialog .modal-content { padding-top:64px !important; padding-bottom:calc(env(safe-area-inset-bottom, 20px) + 12px) !important; padding-left:12px !important; padding-right:12px !important; }
   .image-container { height:280px !important; min-height:280px !important; max-height:280px !important; padding:8px !important; flex-shrink:0 !important; }
   .image-container img { max-height:220px !important; }
   .nav-btn { width:38px !important; height:38px !important; min-width:38px !important; min-height:38px !important; top:12px !important; padding:0 !important; background:transparent !important; }
@@ -357,17 +357,18 @@ header { position:sticky; top:48px; z-index:85; background:var(--header-bg); col
   .nav-next { right:52px !important; top:12px !important; }
   .nav-close { right:8px !important; top:12px !important; width:38px !important; height:38px !important; min-width:38px !important; min-height:38px !important; }
   .nav-close img { width:40px !important; height:40px !important; min-width:40px !important; min-height:40px !important; max-width:40px !important; max-height:40px !important; margin:-1px !important; }
-  .modal .dialog .modal-content { grid-template-columns:1fr; gap:12px; padding:12px; padding-top:64px; padding-bottom:calc(env(safe-area-inset-bottom, 20px) + 80px); }
+  .modal .dialog .modal-content { grid-template-columns:1fr; gap:12px; padding:12px; padding-top:64px; padding-bottom:calc(env(safe-area-inset-bottom, 20px) + 12px); }
   .modal { padding:0 !important; align-items:stretch !important; }
   .dialog { height:100vh !important; height:100dvh !important; max-height:100vh !important; max-height:100dvh !important; width:100% !important; max-width:100% !important; border-radius:0 !important; }
-  .info-container { padding-bottom:20px !important; }
+  .info-container { padding-bottom:0 !important; }
+  #mPassive.pre { margin-bottom:12px; }
   .summon-text { font-size:14px !important; margin-top:6px !important; }
   .open-img { font-size:11px !important; margin-top:4px !important; }
   .filters { width:85%; border-radius:0 12px 12px 0; }
   .filters .head { padding:12px 16px; padding-top:calc(12px + env(safe-area-inset-top, 0px)); }
 }
 @media (max-width: 480px) {
-  .dialog .modal-content { padding-top:56px !important; padding-bottom:calc(env(safe-area-inset-bottom, 16px) + 80px) !important; padding-left:8px !important; padding-right:8px !important; }
+  .dialog .modal-content { padding-top:56px !important; padding-bottom:calc(env(safe-area-inset-bottom, 16px) + 12px) !important; padding-left:8px !important; padding-right:8px !important; }
   .image-container { height:240px !important; min-height:240px !important; max-height:240px !important; padding:6px !important; flex-shrink:0 !important; }
   .image-container img { max-height:180px !important; }
   .nav-btn { width:32px !important; height:32px !important; min-width:32px !important; min-height:32px !important; top:10px !important; padding:0 !important; background:transparent !important; }
@@ -376,7 +377,7 @@ header { position:sticky; top:48px; z-index:85; background:var(--header-bg); col
   .nav-next { right:42px !important; top:10px !important; }
   .nav-close { right:6px !important; top:10px !important; width:32px !important; height:32px !important; min-width:32px !important; min-height:32px !important; }
   .nav-close img { width:32px !important; height:32px !important; min-width:32px !important; min-height:32px !important; max-width:32px !important; max-height:32px !important; margin:0 !important; }
-  .modal .dialog .modal-content { padding:8px; padding-top:56px; padding-bottom:calc(env(safe-area-inset-bottom, 16px) + 80px); }
+  .modal .dialog .modal-content { padding:8px; padding-top:56px; padding-bottom:calc(env(safe-area-inset-bottom, 16px) + 12px); }
   .summon-text { font-size:12px !important; margin-top:4px !important; }
   .open-img { font-size:10px !important; margin-top:3px !important; }
 }
