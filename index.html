@@ -1970,10 +1970,7 @@ function fillModal(hero) {
         btn.className = 'btn';
         btn.textContent = 'Таланты';
         btn.style.cssText = 'border:1px solid #227BBC; color:#227BBC; background:var(--card-bg); height:28px; padding:3px 10px; font-size:12px; border-radius:6px; cursor:pointer;';
-        btn.addEventListener('click', () => {
-            closeModal();
-            openTalentEditorForBarracks(barracksRecord.id);
-        });
+        btn.addEventListener('click', () => { openTalentEditorForBarracks(barracksRecord.id); });
         statsRow.appendChild(btn);
         const dupBtn = document.createElement('button');
         dupBtn.id = 'modalDuplicateBarracksBtn';
@@ -2751,6 +2748,8 @@ function openTalentEditorForBarracks(barracksId) {
         modal.classList.remove('show'); hideTalentTooltip();
         renderBarracks();
         refreshMainCounters();
+        // Карточка героя не закрывалась: переоткрываем её с сохранёнными талантами
+        if (document.getElementById('modal').classList.contains('show')) openBarracksHeroModal(b.id);
     };
 
     renderBtTree();
