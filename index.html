@@ -285,6 +285,8 @@ header { position:sticky; top:48px; z-index:85; background:var(--header-bg); col
 .image-container[data-element="Фиолетовый"] { background:var(--element-purple); }
 .image-container[data-element="Желтый"] { background:var(--element-yellow); }
 .image-container img { width:100%; max-height:500px !important; height:auto; object-fit:contain; border-radius:8px; background:transparent; padding:4px; }
+.image-container img { opacity:0; transition:opacity .18s ease; }
+.image-container img.img-ready { opacity:1; }
 .open-img { display:block; text-align:center; margin-top:6px; font-size:12px; color:#2b8a3e !important; text-decoration:none; font-weight:500; }
 .open-img:hover { text-decoration:underline; }
 .info-container { display:flex; flex-direction:column; gap:0; overflow-y:auto; padding-right:4px; flex:1; min-height:0; }
@@ -1260,6 +1262,21 @@ function getOptimizedImageUrl(originalUrl) {
         return `images_cache/${hash}${ext}`;
     } catch(e) { return ''; }
 }
+// Предзагрузка картинок модалки: кэш промисов, чтобы листание стрелками не «отставало»
+const modalImgCache = new Map();
+let _modalImgToken = 0;
+function preloadModalImage(url) {
+    if (!url) return Promise.resolve('');
+    if (modalImgCache.has(url)) return modalImgCache.get(url);
+    const p = new Promise(resolve => {
+        const im = new Image();
+        im.onload = () => resolve(url);
+        im.onerror = () => resolve('');
+        im.src = url;
+    });
+    modalImgCache.set(url, p);
+    return p;
+}
 function initTagTooltip() { if (!tagTooltipElement) { tagTooltipElement = document.createElement('div'); tagTooltipElement.className = 'tag-tooltip'; document.body.appendChild(tagTooltipElement); } }
 function showTagTooltip(text, x, y) {
     if (!tagTooltipElement) initTagTooltip();
@@ -1919,8 +1936,36 @@ function openModal(idx) {
 
 function fillModal(hero) {
     let img = fileCellToUrl(hero[HERO_FIELDS.image]); let oi = img ? getOptimizedImageUrl(img) : ''; let src = oi || img;
-    document.getElementById('mImg').src = src || '';
-    document.getElementById('mOpenImg').href = src || '#';
+    // Картинка показывается только после загрузки: старая мгновенно скрывается,
+    // чтобы карточка не «висела» с картинкой предыдущего героя
+    const mImgEl = document.getElementById('mImg'), mOpenEl = document.getElementById('mOpenImg');
+    const navToken = ++_modalImgToken;
+    mImgEl.classList.remove('img-ready');
+    if (src) {
+        preloadModalImage(src).then(first => {
+            if (navToken !== _modalImgToken) return;
+            if (first) { mImgEl.src = first; mOpenEl.href = first; mImgEl.classList.add('img-ready'); return; }
+            // оптимизированный вариант не загрузился — пробуем оригинал
+            const tryFallback = () => {
+                if (navToken !== _modalImgToken) return;
+                mImgEl.classList.add('img-ready');
+                if (img) { mImgEl.src = img; mOpenEl.href = img; }
+            };
+            if (img && img !== src) preloadModalImage(img).then(second => { if (navToken !== _modalImgToken) return; if (second) { mImgEl.src = second; mOpenEl.href = second; } tryFallback(); });
+            else tryFallback();
+        });
+    } else {
+        mImgEl.removeAttribute('src'); mOpenEl.href = '#';
+    }
+    // Предзагрузка соседей по списку: следующее/предыдущее листание происходит мгновенно
+    if (viewHeroes.length > 1 && currentIdx >= 0) {
+        [1, -1].forEach(d => {
+            const nb = viewHeroes[(currentIdx + d + viewHeroes.length) % viewHeroes.length];
+            if (!nb) return;
+            const nimg = fileCellToUrl(nb[HERO_FIELDS.image]);
+            if (nimg) preloadModalImage(getOptimizedImageUrl(nimg) || nimg);
+        });
+    }
     document.getElementById('mName').textContent = hero[HERO_FIELDS.name] || '';
     const ic = document.getElementById('modalImageContainer'); ic.setAttribute('data-element', hero[HERO_FIELDS.element] || '');
     const st = document.getElementById('modalSummonText'); const sum = hero[HERO_FIELDS.summon] || '—';
