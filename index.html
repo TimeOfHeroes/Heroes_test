@@ -209,7 +209,8 @@ header { position:sticky; top:48px; z-index:85; background:var(--header-bg); col
   .search-wrapper { flex:1; min-width:60px; width:100%; }
    .search-wrapper input { height:28px; font-size:14px; padding:4px 12px; }
        .filter-buttons { justify-content:flex-start; flex:1 1 auto; min-width:0; gap:6px; flex-wrap:wrap; }
-   .filter-buttons .btn, .filter-buttons .hero-select-btn, .filter-buttons .view-mode-btn { font-size:12px; padding:4px 8px; height:28px; }
+   .filter-buttons .btn, .filter-buttons .hero-select-btn { font-size:12px; padding:4px 8px; height:28px; }
+.view-mode-btn svg { width:16px; height:16px; display:block; flex-shrink:0; }
   .filter-buttons .view-mode-btn { width:28px; height:28px; }
   .filter-buttons .hero-select-btn { min-width:0; }
   .filter-buttons .view-toggle { margin-left:auto; gap:6px; }
@@ -225,7 +226,7 @@ header { position:sticky; top:48px; z-index:85; background:var(--header-bg); col
   .top-bar { gap:4px 6px; }
   .brand h1 { font-size:18px; }
   .search-wrapper input { font-size:12px; height:26px; }
-   .filter-buttons .btn, .filter-buttons .hero-select-btn, .filter-buttons .view-mode-btn { font-size:11px; padding:3px 6px; height:26px; }
+   .filter-buttons .btn, .filter-buttons .hero-select-btn { font-size:11px; padding:3px 6px; height:26px; }
   .filter-buttons .view-mode-btn { width:26px; height:26px; }
   .sort-btn { width:26px; height:26px; font-size:11px; }
   .sort-select-wrapper select { font-size:11px; padding:2px 20px 2px 6px; height:26px; min-width:60px; }
@@ -791,7 +792,7 @@ header { position:sticky; top:48px; z-index:85; background:var(--header-bg); col
         <div class="search-wrapper"><input id="searchInput" type="search" placeholder="Поиск по имени/способности"></div>
     </div>
     <div class="filter-buttons">
-        <button id="openFilters" class="btn primary">Фильтры</button>
+        <button id="openFilters" class="btn">Фильтры</button>
         <button id="resetAll" class="btn btn-white">Сбросить</button>
         <div class="hero-select-wrapper">
             <div class="hero-select-container">
@@ -1847,6 +1848,7 @@ function applyFilters() {
     renderView(viewHeroes);
     filteredHeroNames = uniq(viewHeroes.map(r=>r[HERO_FIELDS.name])).sort(sortAlpha);
     updateHeroCheckboxes();
+    updateFilterBtnState();
 }
 let viewMode = 'grid';
 function renderGalleryTable(list) {
@@ -2259,6 +2261,12 @@ let barracksHeroFilter = new Set();
 let _filterContext = 'gallery';
 // Снимок состояния галереи на время казарменной панели фильтров
 let gallerySavedFilters = null;
+function updateFilterBtnState() {
+    const galActive = Object.values(selected).some(s => s.size > 0);
+    document.getElementById('openFilters').classList.toggle('primary', galActive);
+    const barActive = Object.values(barracksFilters).some(s => s.size > 0) || barracksHeroFilter.size > 0;
+    document.getElementById('barracksFiltersBtn').classList.toggle('primary', barActive);
+}
 function snapshotGalleryFilters() { gallerySavedFilters = {}; Object.keys(selected).forEach(k => { gallerySavedFilters[k] = new Set(selected[k]); }); }
 function restoreGalleryFilters() {
     if (!gallerySavedFilters) return;
@@ -2444,6 +2452,7 @@ function renderBarracks() {
     const id = card.dataset.id;
     card.querySelector('.bc-thumb').addEventListener('click', () => openBarracksHeroModal(id));
     card.querySelector('h4').addEventListener('click', () => openBarracksHeroModal(id));
+    updateFilterBtnState();
 });
 }
  function renderBarracksTable(filtered) {
