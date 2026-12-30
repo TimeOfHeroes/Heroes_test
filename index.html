@@ -1159,7 +1159,8 @@ const TOKENS_URL = 'number_of_talents.csv?ts=' + Date.now();
 const IMAGES_URL = 'item_images.csv?ts=' + Date.now();
 const ICON_NAMES = { star:'Star_icon', sword:'Sword_icon_ffffff', shield:'Shield_icon_ffffff', health:'Health_icon_ffffff', tree:'TalantTree_icon', upgrade:'Upgrade_icon' };
 let allHeroes = [], viewHeroes = [], currentIdx = -1, allHeroNames = [], filteredHeroNames = [];
-let modalOpenedFromBarracks = false; // true, если модалка открыта из казармы  
+let modalOpenedFromBarracks = false; // true, если модалка открыта из казармы
+let _galleryViewHeroesBackup = null; // список галереи на время модалки из казармы  
 let sortDirection = 'desc';
 let classTalents = {};
 let talentDescriptions = [];
@@ -2013,6 +2014,7 @@ function fillModal(hero) {
 function closeModal() {
     document.getElementById('modal').classList.remove('show');
     document.body.style.overflow='';
+    if (_galleryViewHeroesBackup) { viewHeroes = _galleryViewHeroesBackup; _galleryViewHeroesBackup = null; }
     currentIdx=-1;
     modalOpenedFromBarracks = false;
     closeTreePanel();
@@ -2503,6 +2505,8 @@ function renderBarracksStats(hero, b) {
 function openBarracksHeroModal(barracksId) {
     const b = barracksData.find(x => String(x.id) === String(barracksId)); if(!b) return;
     const hero = getBarracksHeroRecord(b); if(!hero) return;
+    // Сохраняем список галереи: viewHeroes будет перезаписан записями казармы для навигации по модалке
+    if (!modalOpenedFromBarracks) _galleryViewHeroesBackup = viewHeroes;
     // Дублей героя в казарме может быть несколько — модалка героя показывает ЗАПИСЬ, а не «уникального героя».
     // viewHeroes = записи казармы как есть (не схлопываем по hero_id), currentIdx = индекс ТОЙ записи, на которую кликнули.
         viewHeroes = barracksData.map(x => getBarracksHeroRecord(x)).filter(Boolean);
