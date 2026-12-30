@@ -417,9 +417,9 @@ header { position:sticky; top:48px; z-index:85; background:var(--header-bg); col
 }
 @media (max-width:768px) { .tree-panel { width:340px; } .talent-cell { width:55px; height:55px; } }
 @media (max-width:480px) { .tree-panel { width:auto; max-width:none; top:auto; bottom:calc(20px + env(safe-area-inset-bottom, 0px)); left:10px; right:10px; transform:none; height:auto; max-height:calc(100vh - 40px - env(safe-area-inset-bottom, 0px)); max-height:calc(100dvh - 40px - env(safe-area-inset-bottom, 0px)); } .tree-header { flex-shrink:0; cursor:default; } .tree-content { max-height:none; flex:1; min-height:0; } .talent-cell { width:45px; height:45px; } }
-.info-modal { position:fixed; inset:0; background:rgba(0,0,0,.7); display:none; align-items:center; justify-content:center; padding:20px; z-index:2001; }
+.info-modal { position:fixed; inset:0; background:rgba(0,0,0,.7); display:none; align-items:flex-start; justify-content:center; padding:20px; z-index:2001; overflow-y:auto; -webkit-overflow-scrolling:touch; }
 .info-modal.show { display:flex; }
-.info-dialog { background:var(--card-bg); border-radius:16px; padding:30px; max-width:500px; width:90%; position:relative; }
+.info-dialog { background:var(--card-bg); border-radius:16px; padding:30px; max-width:500px; width:90%; position:relative; margin:auto; }
 .info-dialog h2 { margin:0 0 20px; text-align:center; }
 .info-dialog .clan { background:rgba(10,119,0,0.1); padding:15px; border-radius:10px; margin:20px 0; text-align:center; }
 .info-dialog .clan strong { color:var(--primary-color); font-size:18px; }
@@ -466,13 +466,16 @@ header { position:sticky; top:48px; z-index:85; background:var(--header-bg); col
 .auth-btn svg { width:18px; height:18px; display:block; }
 .auth-btn.logged-in { border-color:#227BBC; color:#227BBC; }
 @media (max-width: 768px) {
-  .topnav-inner { gap:6px; padding:0 12px; }
+  #topnav .topnav-inner { gap:6px; padding:0 12px; }
   .topnav-tabs { gap:2px; }
   .topnav-tab { padding:8px 10px; font-size:13px; }
   .topnav-user { gap:6px; }
   #topnavLogin { display:none; }
   .auth-btn { width:32px; height:32px; padding:0; }
   .info-btn { width:32px; height:32px; padding:0; font-size:14px; }
+}
+@media (max-width: 768px) {
+  .info-dialog { padding:20px 14px; }
 }
 @media (max-width: 480px) {
   .topnav-tab { padding:8px 6px; font-size:12px; }
