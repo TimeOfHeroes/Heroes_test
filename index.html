@@ -2432,6 +2432,7 @@ function renderBarracks() {
         return barracksSort.dir==='asc'?cmp:-cmp;
     });
     countEl.textContent = 'Героев в казарме: '+filtered.length+' (всего записей: '+barracksData.length+')';
+    updateFilterBtnState();
     if (!filtered.length) { list.innerHTML=''; empty.style.display='block'; return; }
         empty.style.display='none';
     if (barracksViewMode === 'table') { renderBarracksTable(filtered); return; }
@@ -2452,7 +2453,6 @@ function renderBarracks() {
     const id = card.dataset.id;
     card.querySelector('.bc-thumb').addEventListener('click', () => openBarracksHeroModal(id));
     card.querySelector('h4').addEventListener('click', () => openBarracksHeroModal(id));
-    updateFilterBtnState();
 });
 }
  function renderBarracksTable(filtered) {
